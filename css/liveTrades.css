@@ -1,0 +1,344 @@
+.live-trade-shell {
+  --lt-accent: #f2a4c5;
+  --lt-accent-bg: rgb(242 164 197 / 0.18);
+  --lt-line: rgb(255 255 255 / 0.25);
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.live-trade-mode-switch {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.live-trade-mode-btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--lt-line);
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.live-trade-mode-btn.is-active {
+  background: var(--lt-accent);
+  border-color: #ffe0ed;
+  color: #1a1016;
+  box-shadow: 0 0 0 2px rgb(242 164 197 / 0.4);
+}
+
+.live-trade-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--lt-line);
+}
+
+.live-trade-filter-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.live-trade-filter-label {
+  flex: 0 0 58px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lt-accent);
+  padding-top: 6px;
+}
+
+.live-trade-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1;
+}
+
+.lt-chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--lt-line);
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.lt-chip:active {
+  transform: scale(0.96);
+}
+
+.lt-chip.is-selected {
+  background: var(--lt-accent);
+  border-color: #ffe0ed;
+  color: #1a1016;
+  box-shadow: 0 0 0 2px rgb(242 164 197 / 0.4);
+}
+
+.live-trade-board {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.live-trade-members {
+  position: sticky;
+  top: 12px;
+  max-height: calc(100dvh - 190px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--lt-line);
+}
+
+.lt-member-gen {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--lt-accent);
+  opacity: 0.9;
+  padding: 6px 4px 2px;
+}
+
+.lt-member-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: rgb(255 255 255 / 0.04);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lt-member-btn.is-selected {
+  background: var(--lt-accent);
+  border-color: #ffe0ed;
+  color: #1a1016;
+  box-shadow: 0 0 0 2px rgb(242 164 197 / 0.4);
+}
+
+.live-trade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.lt-card {
+  border-radius: 12px;
+  border: 2px solid var(--lt-line);
+  background: rgb(255 255 255 / 0.04);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lt-card.is-owned-card {
+  border-color: var(--lt-accent);
+  background: var(--lt-accent-bg);
+  box-shadow: 0 0 0 1px rgb(242 164 197 / 0.4);
+}
+
+.lt-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.lt-card-member {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lt-accent);
+}
+
+.lt-card-series {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+
+.lt-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.lt-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+}
+
+.lt-badge-feature {
+  background: rgb(144 205 244 / 0.25);
+  border: 1px solid rgb(144 205 244 / 0.65);
+  color: #e6f4ff;
+}
+
+.lt-cut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lt-feature-group {
+  border-top: 1px dashed var(--lt-line);
+  padding-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lt-feature-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #90cdf4;
+}
+
+.lt-cut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.05);
+}
+
+.lt-cut-row.is-owned {
+  background: rgb(242 164 197 / 0.3);
+  border: 1px solid #ffe0ed;
+}
+
+.lt-cut-pose {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.lt-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lt-count-badge {
+  min-width: 34px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.lt-counter-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--lt-line);
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lt-want-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid var(--lt-line);
+}
+
+.lt-want-memo {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--lt-line);
+  background: rgb(0 0 0 / 0.25);
+  color: #fff;
+  font: inherit;
+}
+
+.lt-sketchbook {
+  background: #fff;
+  color: #17171c;
+  border-radius: 16px;
+  padding: 20px 24px;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  border: 4px solid #f2a4c5;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
+}
+
+.lt-sketchbook-head {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: #c2185b;
+  border-bottom: 2px solid #f8bbd0;
+  padding-bottom: 6px;
+}
+
+.lt-sketchbook-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.lt-sketchbook-tag {
+  background: #fce4ec;
+  color: #880e4f;
+  padding: 4px 12px;
+  border-radius: 10px;
+  border: 2px solid #f48fb1;
+}
+
+.lt-sketchbook-memo {
+  font-size: 1.15rem;
+  font-weight: 700;
+  white-space: pre-wrap;
+  background: #f3f4f6;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+
+@media (max-width: 720px) {
+  .live-trade-board {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+}
