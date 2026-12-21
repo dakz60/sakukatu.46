@@ -13,7 +13,7 @@
     wantItems: [],
     wantDraftMember: '',
     wantDraftSeries: '',
-    wantDraftPose: '',
+    wantDraftPoses: new Set(),
     wantDraftFree: ''
   };
 
@@ -498,10 +498,15 @@
       )
       .join('');
 
-    const poseOptions = standardPhotoPoses
+    const poseChips = standardPhotoPoses
       .map(
-        (p) =>
-          `<option value="${escapeHtml(p)}" ${state.wantDraftPose === p ? 'selected' : ''}>${escapeHtml(p)}</option>`
+        (p) => `
+          <button
+            type="button"
+            class="lt-chip ${state.wantDraftPoses.has(p) ? 'is-selected' : ''}"
+            data-lt-want-draft-pose="${escapeHtml(p)}"
+          >${escapeHtml(p)}</button>
+        `
       )
       .join('');
 
@@ -534,10 +539,10 @@
               <option value="">種類を選択</option>
               ${seriesOptions}
             </select>
-            <select id="ltWantPose" class="lt-input">
-              <option value="">ポーズを選択</option>
-              ${poseOptions}
-            </select>
+          </div>
+          <div class="lt-want-form-row">
+            <span class="live-trade-filter-label">ポーズ</span>
+            <div class="live-trade-chips">${poseChips}</div>
             <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
           </div>
           <div class="lt-want-form-row">
@@ -645,8 +650,6 @@
     if (wantMember) wantMember.addEventListener('change', () => (state.wantDraftMember = wantMember.value));
     const wantSeries = $('#ltWantSeries');
     if (wantSeries) wantSeries.addEventListener('change', () => (state.wantDraftSeries = wantSeries.value));
-    const wantPose = $('#ltWantPose');
-    if (wantPose) wantPose.addEventListener('change', () => (state.wantDraftPose = wantPose.value));
     const wantFree = $('#ltWantFree');
     if (wantFree) wantFree.addEventListener('input', () => (state.wantDraftFree = wantFree.value));
   }
@@ -675,13 +678,21 @@
         renderLiveTrade();
         return;
       }
+      if (btn.hasAttribute('data-lt-want-draft-pose')) {
+        toggleSet(state.wantDraftPoses, btn.dataset.ltWantDraftPose);
+        renderLiveTrade();
+        return;
+      }
       if (btn.id === 'ltWantAddPreset') {
-        const parts = [state.wantDraftMember, state.wantDraftSeries, state.wantDraftPose].filter(Boolean);
+        const posesText = standardPhotoPoses
+          .filter((p) => state.wantDraftPoses.has(p))
+          .join('・');
+        const parts = [state.wantDraftMember, state.wantDraftSeries, posesText].filter(Boolean);
         if (!parts.length) {
           toast('メンバー・種類・ポーズのいずれかを選んでください');
           return;
         }
-        state.wantDraftPose = '';
+        state.wantDraftPoses.clear();
         addWantItem(parts.join(' / '));
         return;
       }
