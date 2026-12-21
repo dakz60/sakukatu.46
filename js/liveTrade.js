@@ -215,6 +215,54 @@
     }
   }
 
+  function addCompForCard(member, series) {
+    const cfg = getSeriesConfig(series);
+    const poseValues =
+      cfg.cuts === 8
+        ? cfg.features.flatMap((feat, idx) => {
+            const label = feat.trim() || `特徴${idx + 1}`;
+            return standardPhotoPoses.map((pose) => poseKey(pose, label));
+          })
+        : standardPhotoPoses.slice();
+
+    let added = 0;
+    for (const poseStr of poseValues) {
+      let rec = findOwnedRecord(member, series, poseStr);
+      if (!rec) {
+        rec = {
+          id: crypto.randomUUID(),
+          inventory: 'collection',
+          member,
+          series,
+          pose: poseStr,
+          category: /封入$/.test(series) ? 'CD封入' : '公式ランダム',
+          count: 1,
+          status: '所持',
+          favorite: false
+        };
+        db.photos.push(rec);
+        added++;
+      } else if (photoCount(rec) === 0) {
+        rec.count = 1;
+        rec.status = '所持';
+        added++;
+      }
+    }
+
+    if (added === 0) {
+      toast('すでにコンプ済みです');
+      return;
+    }
+
+    try {
+      save();
+      renderLiveTrade();
+      toast(`${member}「${series}」をコンプ登録しました`);
+    } catch {
+      toast('保存できませんでした');
+    }
+  }
+
   function saveWantItems() {
     ensureStore();
     db.liveTradeWantItems = state.wantItems.slice();
@@ -243,6 +291,35 @@
   function toggleSet(set, value) {
     if (set.has(value)) set.delete(value);
     else set.add(value);
+  }
+
+  function renderSuggestList(id, items, query, target) {
+    const q = (query || '').trim().toLowerCase();
+    const matched = q
+      ? items.filter((item) => item.toLowerCase().includes(q))
+      : items.slice(0, 30);
+
+    return `
+      <div class="lt-suggest-menu" id="${id}" hidden>
+        ${
+          matched.length
+            ? matched
+                .slice(0, 30)
+                .map(
+                  (item) => `
+                    <button
+                      type="button"
+                      class="lt-suggest-item"
+                      data-lt-suggest-target="${target}"
+                      data-lt-suggest-value="${escapeHtml(item)}"
+                    >${escapeHtml(item)}</button>
+                  `
+                )
+                .join('')
+            : `<div class="lt-suggest-empty">候補がありません</div>`
+        }
+      </div>
+    `;
   }
 
   function renderCutRow(ownedMap, member, series, poseLabel, poseValue) {
@@ -281,10 +358,6 @@
     const allSeries = getAllSeriesNames();
     const visibleSeries = getSeriesList();
     const hasPastQuery = state.pastQuery.trim().length > 0;
-
-    const datalistOptions = allSeries
-      .map((s) => `<option value="${escapeHtml(s)}"></option>`)
-      .join('');
 
     const seriesChips = `
       <button
@@ -333,7 +406,8 @@
       ${gens
         .map(
           (g) => `
-            <div class="lt-member-gen">${escapeHtml(g.label)}</div>${g.names
+            <div class="lt-member-gen">${escapeHtml(g.label)}</div>
+            ${g.names
               .map(
                 (name) => `
                   <button
@@ -390,7 +464,14 @@
                 .join('');
               return `
                 <div class="lt-feature-group">
-                  <div class="lt-feature-title">${escapeHtml(label)}</div>
+                  <div class="lt-feature-head">
+                    <span class="lt-feature-title">${escapeHtml(label)}</span>
+                    <button
+                      type="button"
+                      class="lt-mini-btn"
+                      data-lt-edit-features="${escapeHtml(series)}"
+                    >特徴名編集</button>
+                  </div>
                   ${rows}
                 </div>
               `;
@@ -414,24 +495,21 @@
                 <div class="lt-card-member">${escapeHtml(member)}</div>
                 <div class="lt-card-series">${escapeHtml(series)}</div>
               </div>
-              <button
-                type="button"
-                class="lt-chip"
-                data-lt-config="${escapeHtml(series)}"
-                title="4カット/8カット・特徴名を設定"
-              >${cfg.cuts}種</button>
-            </div>
-            <div class="lt-card-meta">
-              ${
-                cfg.cuts === 8
-                  ? cfg.features
-                      .map(
-                        (f, idx) =>
-                          `<span class="lt-badge lt-badge-feature">${escapeHtml(f.trim() || `特徴${idx + 1}`)}</span>`
-                      )
-                      .join('')
-                  : ''
-              }
+              <div class="lt-card-actions">
+                <button
+                  type="button"
+                  class="lt-mini-btn lt-comp-btn"
+                  data-lt-comp-member="${escapeHtml(member)}"
+                  data-lt-comp-series="${escapeHtml(series)}"
+                  title="未所持のカットをまとめて＋1枚登録"
+                >コンプ</button>
+                <button
+                  type="button"
+                  class="lt-mini-btn"
+                  data-lt-config="${escapeHtml(series)}"
+                  title="4カット/8カット・特徴名を設定"
+                >${cfg.cuts}種</button>
+              </div>
             </div>
             <div class="lt-cut-list">${cutsHtml}</div>
           </article>
@@ -441,17 +519,19 @@
 
     return `
       <div class="live-trade-filters">
-        <div class="live-trade-filter-row">
+        <div class="live-trade-filter-row lt-overflow-visible">
           <span class="live-trade-filter-label">過去検索</span>
           <div class="live-trade-chips">
-            <input
-              type="search"
-              id="ltPastSearch"
-              list="ltPastSeriesList"
-              placeholder="過去シリーズ名で検索"
-              value="${escapeHtml(state.pastQuery)}"
-            >
-            <datalist id="ltPastSeriesList">${datalistOptions}</datalist>
+            <div class="lt-suggest-wrap">
+              <input
+                type="search"
+                id="ltPastSearch"
+                autocomplete="off"
+                placeholder="過去シリーズ名で検索"
+                value="${escapeHtml(state.pastQuery)}"
+              >
+              ${renderSuggestList('ltPastSuggest', allSeries, state.pastQuery, 'past')}
+            </div>
             ${
               hasPastQuery
                 ? `<button type="button" class="lt-chip" data-lt-past-clear>クリア</button>`
@@ -482,14 +562,8 @@
 
   function renderWantView() {
     const gens = getActiveGenerations();
-    const memberOptions = gens
-      .flatMap((g) => g.names)
-      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
-      .join('');
-
-    const seriesOptions = getAllSeriesNames()
-      .map((s) => `<option value="${escapeHtml(s)}"></option>`)
-      .join('');
+    const allMembers = gens.flatMap((g) => g.names);
+    const allSeries = getAllSeriesNames();
 
     const poseChips = standardPhotoPoses
       .map(
@@ -524,24 +598,28 @@
       ? `
         <div class="lt-want-editor">
           <div class="lt-want-form-row">
-            <input
-              type="search"
-              id="ltWantMember"
-              class="lt-input"
-              list="ltWantMemberList"
-              placeholder="メンバーを検索・入力"
-              value="${escapeHtml(state.wantDraftMember)}"
-            >
-            <datalist id="ltWantMemberList">${memberOptions}</datalist>
-            <input
-              type="search"
-              id="ltWantSeries"
-              class="lt-input lt-input-free"
-              list="ltWantSeriesList"
-              placeholder="種類（シリーズ）を検索・入力"
-              value="${escapeHtml(state.wantDraftSeries)}"
-            >
-            <datalist id="ltWantSeriesList">${seriesOptions}</datalist>
+            <div class="lt-suggest-wrap">
+              <input
+                type="search"
+                id="ltWantMember"
+                class="lt-input"
+                autocomplete="off"
+                placeholder="メンバーを検索・入力"
+                value="${escapeHtml(state.wantDraftMember)}"
+              >
+              ${renderSuggestList('ltWantMemberSuggest', allMembers, state.wantDraftMember, 'wantMember')}
+            </div>
+            <div class="lt-suggest-wrap lt-suggest-grow">
+              <input
+                type="search"
+                id="ltWantSeries"
+                class="lt-input lt-input-free"
+                autocomplete="off"
+                placeholder="種類（シリーズ）を検索・入力"
+                value="${escapeHtml(state.wantDraftSeries)}"
+              >
+              ${renderSuggestList('ltWantSeriesSuggest', allSeries, state.wantDraftSeries, 'wantSeries')}
+            </div>
           </div>
           <div class="lt-want-form-row">
             <span class="live-trade-filter-label">ポーズ</span>
@@ -582,6 +660,27 @@
     `;
   }
 
+  function editFeaturesOnly(seriesName) {
+    const cfg = getSeriesConfig(seriesName);
+    const f1 = prompt(`「${seriesName}」の特徴名1`, cfg.features[0] || '');
+    if (f1 === null) return;
+    const f2 = prompt(`「${seriesName}」の特徴名2`, cfg.features[1] || '');
+    if (f2 === null) return;
+
+    ensureStore();
+    db.liveTradeConfig[seriesName] = {
+      cuts: 8,
+      features: [f1.trim(), f2.trim()]
+    };
+    try {
+      save();
+      renderLiveTrade();
+      toast('特徴名を保存しました');
+    } catch {
+      toast('保存できませんでした');
+    }
+  }
+
   function editSeriesConfig(seriesName) {
     const cfg = getSeriesConfig(seriesName);
     const cutsInput = prompt(
@@ -611,12 +710,70 @@
     }
   }
 
+  function bindSuggest(inputId, menuId, items, onPick) {
+    const input = $(`#${inputId}`);
+    const menu = $(`#${menuId}`);
+    if (!input || !menu) return;
+
+    const updateMenu = () => {
+      const q = input.value.trim().toLowerCase();
+      const matched = q
+        ? items.filter((item) => item.toLowerCase().includes(q))
+        : items.slice(0, 30);
+
+      menu.innerHTML = matched.length
+        ? matched
+            .slice(0, 30)
+            .map(
+              (item) => `
+                <button
+                  type="button"
+                  class="lt-suggest-item"
+                  data-lt-suggest-value="${escapeHtml(item)}"
+                >${escapeHtml(item)}</button>
+              `
+            )
+            .join('')
+        : `<div class="lt-suggest-empty">候補がありません</div>`;
+    };
+
+    input.addEventListener('focus', () => {
+      updateMenu();
+      menu.hidden = false;
+    });
+
+    input.addEventListener('input', () => {
+      onPick(input.value, false);
+      updateMenu();
+      menu.hidden = false;
+    });
+
+    input.addEventListener('blur', () => {
+      setTimeout(() => {
+        menu.hidden = true;
+      }, 150);
+    });
+
+    menu.addEventListener('mousedown', (e) => {
+      const btn = e.target.closest('.lt-suggest-item');
+      if (!btn) return;
+      e.preventDefault();
+      const val = btn.dataset.ltSuggestValue || '';
+      input.value = val;
+      menu.hidden = true;
+      onPick(val, true);
+    });
+  }
+
   function renderLiveTrade() {
     const root = $('#liveTradeRoot');
     if (!root) return;
 
     const activeId = document.activeElement?.id;
-    const selStart = activeId === 'ltPastSearch' ? document.activeElement.selectionStart : null;
+    const selStart =
+      activeId === 'ltPastSearch' || activeId === 'ltWantMember' || activeId === 'ltWantSeries'
+        ? document.activeElement.selectionStart
+        : null;
 
     root.innerHTML = `
       <div class="live-trade-shell">
@@ -636,25 +793,55 @@
       </div>
     `;
 
+    const allSeries = getAllSeriesNames();
+    const allMembers = getActiveGenerations().flatMap((g) => g.names);
+
+    bindSuggest('ltPastSearch', 'ltPastSuggest', allSeries, (val, picked) => {
+      state.pastQuery = val;
+      state.selectedSeries.clear();
+      if (picked) renderLiveTrade();
+    });
+
+    bindSuggest('ltWantMember', 'ltWantMemberSuggest', allMembers, (val) => {
+      state.wantDraftMember = val;
+    });
+
+    bindSuggest('ltWantSeries', 'ltWantSeriesSuggest', allSeries, (val) => {
+      state.wantDraftSeries = val;
+    });
+
     const pastSearch = $('#ltPastSearch');
     if (pastSearch) {
-      pastSearch.addEventListener('input', () => {
+      pastSearch.addEventListener('change', () => {
         state.pastQuery = pastSearch.value;
         state.selectedSeries.clear();
         renderLiveTrade();
       });
-      if (activeId === 'ltPastSearch') {
-        pastSearch.focus();
-        if (selStart !== null) pastSearch.setSelectionRange(selStart, selStart);
-      }
+      pastSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          state.pastQuery = pastSearch.value;
+          state.selectedSeries.clear();
+          renderLiveTrade();
+        }
+      });
     }
 
-    const wantMember = $('#ltWantMember');
-    if (wantMember) wantMember.addEventListener('input', () => (state.wantDraftMember = wantMember.value));
-    const wantSeries = $('#ltWantSeries');
-    if (wantSeries) wantSeries.addEventListener('input', () => (state.wantDraftSeries = wantSeries.value));
     const wantFree = $('#ltWantFree');
-    if (wantFree) wantFree.addEventListener('input', () => (state.wantDraftFree = wantFree.value));
+    if (wantFree) {
+      wantFree.addEventListener('input', () => {
+        state.wantDraftFree = wantFree.value;
+      });
+    }
+
+    if (activeId) {
+      const el = $(`#${activeId}`);
+      if (el) {
+        el.focus();
+        if (selStart !== null && typeof el.setSelectionRange === 'function') {
+          el.setSelectionRange(selStart, selStart);
+        }
+      }
+    }
   }
 
   function initLiveTrade() {
@@ -756,6 +943,14 @@
       }
       if (btn.hasAttribute('data-lt-delta')) {
         updateOwnedCount(btn, Number(btn.dataset.ltDelta));
+        return;
+      }
+      if (btn.hasAttribute('data-lt-comp-member')) {
+        addCompForCard(btn.dataset.ltCompMember, btn.dataset.ltCompSeries);
+        return;
+      }
+      if (btn.hasAttribute('data-lt-edit-features')) {
+        editFeaturesOnly(btn.dataset.ltEditFeatures);
         return;
       }
       if (btn.hasAttribute('data-lt-config')) {
