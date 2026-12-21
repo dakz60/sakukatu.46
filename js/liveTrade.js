@@ -507,7 +507,7 @@
                   type="button"
                   class="lt-mini-btn"
                   data-lt-config="${escapeHtml(series)}"
-                  title="4カット/8カット・特徴名を設定"
+                  title="カット数・特徴名を変更"
                 >${cfg.cuts}種</button>
               </div>
             </div>
@@ -684,7 +684,7 @@
   function editSeriesConfig(seriesName) {
     const cfg = getSeriesConfig(seriesName);
     const cutsInput = prompt(
-      `「${seriesName}」のカット数を入力してください（4 または 8）`,
+      `「${seriesName}」のカット数`,
       String(cfg.cuts)
     );
     if (cutsInput === null) return;
@@ -692,9 +692,9 @@
 
     let features = ['', ''];
     if (cuts === 8) {
-      const f1 = prompt('特徴名1を入力してください（例：衣装A / 笑顔）', cfg.features[0] || '');
+      const f1 = prompt(`「${seriesName}」の特徴名1`, cfg.features[0] || '');
       if (f1 === null) return;
-      const f2 = prompt('特徴名2を入力してください（例：衣装B / クール）', cfg.features[1] || '');
+      const f2 = prompt(`「${seriesName}」の特徴名2`, cfg.features[1] || '');
       if (f2 === null) return;
       features = [f1.trim(), f2.trim()];
     }
