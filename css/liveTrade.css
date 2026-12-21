@@ -1,8 +1,9 @@
 .live-trade-shell {
   --lt-accent: #f2a4c5;
   --lt-accent-text: #1a1016;
-  --lt-line: rgb(255 255 255 / 0.25);
-  --lt-hover: rgb(255 255 255 / 0.08);
+  --lt-line: rgb(255 255 255 / 0.28);
+  --lt-scrim: rgb(10 8 12 / 0.52);
+  --lt-hover: rgb(255 255 255 / 0.12);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -47,8 +48,11 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--lt-line);
+  padding: 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 8px;
+  background: var(--lt-scrim);
+  backdrop-filter: blur(6px);
 }
 
 .live-trade-filter-row {
@@ -66,7 +70,7 @@
 .live-trade-filter-label {
   flex: 0 0 64px;
   font-size: 12px;
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 .live-trade-chips {
@@ -106,22 +110,27 @@
   font-weight: 700;
 }
 
-#ltPastSearch {
+#ltPastSearch,
+.lt-input {
   font: inherit;
   color: inherit;
   text-shadow: inherit;
   border: 1px solid var(--lt-line);
   border-radius: 6px;
-  background: transparent;
+  background: rgb(10 8 12 / 0.65);
   padding: 6px 10px;
   font-size: 13px;
   min-width: 180px;
 }
 
+.lt-input-free {
+  flex: 1 1 240px;
+}
+
 .live-trade-board {
   display: grid;
-  grid-template-columns: 164px minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
   align-items: start;
 }
 
@@ -130,15 +139,18 @@
   top: 12px;
   max-height: calc(100dvh - 180px);
   overflow-y: auto;
-  border-right: 1px solid var(--lt-line);
-  padding-right: 8px;
+  padding: 8px;
+  border: 1px solid var(--lt-line);
+  border-radius: 8px;
+  background: var(--lt-scrim);
+  backdrop-filter: blur(6px);
 }
 
 .lt-member-gen {
   margin: 12px 0 4px;
   font-size: 11px;
   color: var(--lt-accent);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .lt-member-btn {
@@ -183,7 +195,8 @@
   padding: 12px;
   border: 1px solid var(--lt-line);
   border-radius: 8px;
-  background: rgb(255 255 255 / 0.04);
+  background: var(--lt-scrim);
+  backdrop-filter: blur(6px);
 }
 
 .lt-card.is-owned-card {
@@ -205,7 +218,7 @@
 .lt-card-series {
   margin-top: 2px;
   font-size: 12px;
-  opacity: 0.85;
+  opacity: 0.9;
   overflow-wrap: anywhere;
 }
 
@@ -218,7 +231,7 @@
 
 .lt-badge {
   font-size: 11px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .lt-badge-feature {
@@ -245,7 +258,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 3px 0;
-  border-bottom: 1px solid rgb(255 255 255 / 0.12);
+  border-bottom: 1px solid rgb(255 255 255 / 0.16);
 }
 
 .lt-cut-row.is-owned .lt-cut-pose,
@@ -304,7 +317,8 @@
   padding: 20px;
   border: 2px solid var(--lt-accent);
   border-radius: 10px;
-  background: rgb(255 255 255 / 0.04);
+  background: rgb(10 8 12 / 0.72);
+  backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -329,35 +343,42 @@
   font-size: 28px;
 }
 
-.lt-sketchbook-row {
+.lt-want-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
 }
 
-.lt-sketchbook-row > span:first-child {
-  font-size: 14px;
-  opacity: 0.85;
-  min-width: 72px;
-}
-
-.lt-sketchbook-tag {
+.lt-want-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
   border: 1px solid var(--lt-line);
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 20px;
-  font-weight: 700;
+  border-radius: 8px;
 }
 
-.lt-sketchbook.is-fullscreen .lt-sketchbook-tag {
-  font-size: clamp(22px, 4vw, 34px);
-  padding: 8px 16px;
+.lt-sketchbook.is-fullscreen .lt-want-item {
   border-color: var(--lt-accent);
+  padding: 14px 18px;
+}
+
+.lt-want-item-text {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.lt-sketchbook.is-fullscreen .lt-want-item-text {
+  font-size: clamp(20px, 3.6vw, 30px);
 }
 
 .lt-sketchbook-empty {
-  opacity: 0.75;
+  opacity: 0.8;
   font-size: 15px;
 }
 
@@ -365,6 +386,18 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 8px;
+  background: var(--lt-scrim);
+  backdrop-filter: blur(6px);
+}
+
+.lt-want-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
 
 .lt-want-actions {
@@ -386,9 +419,7 @@
     gap: 6px;
     overflow-x: auto;
     max-height: none;
-    border-right: 0;
-    border-bottom: 1px solid var(--lt-line);
-    padding: 0 0 8px;
+    padding: 8px;
   }
 
   .lt-member-gen {
