@@ -1,6 +1,7 @@
 'use strict';
 
 initPhotoBrowser();
+initLiveTrade();
 initGoodsBrowser();
 initPlaces();
 initForms();
@@ -253,58 +254,4 @@ $('#profileCancel').onclick = () => {
 
 profileModal.onclick = (event) => {
   if (event.target === profileModal) {
-    profileModal.classList.remove('open');
-  }
-};
-
-$('#profileForm').onsubmit = (event) => {
-  event.preventDefault();
-
-  const selected = [...profileMembers.querySelectorAll('input:checked')].map(
-    (input) => input.value
-  );
-
-  const startDates = { ...db.profile.startDates };
-
-  for (const field of profileMembers.querySelectorAll(
-    '[data-favorite-since]:not(:disabled)'
-  )) {
-    if (field.value && supportingDays(field.value) == null) {
-      toast('推し始めた日は今日以前の日付を指定してください');
-      return;
-    }
-
-    if (field.value) {
-      startDates[field.dataset.favoriteSince] = field.value;
-    } else {
-      delete startDates[field.dataset.favoriteSince];
-    }
-  }
-
-  const previous = db.profile;
-
-  const first = members.find((member) => member.name === selected[0]);
-
-  db.profile = {
-    ...db.profile,
-    members: selected,
-    startDates,
-    name: first?.name || '推しメンバー',
-    birthday: first?.birthday || '',
-    group: '櫻坂46'
-  };
-
-  try {
-    save();
-  } catch {
-    db.profile = previous;
-    toast('保存できませんでした');
-    return;
-  }
-
-  render();
-  profileModal.classList.remove('open');
-  toast('推しメンを保存しました');
-};
-
-go('home');
+    profileModal.classList.
