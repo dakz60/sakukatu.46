@@ -5,6 +5,7 @@
 
   const state = {
     mode: 'lineup',
+    showPast: false,
     selectedMembers: new Set(),
     selectedSeries: new Set(),
     selectedPoses: new Set(),
@@ -30,22 +31,71 @@
     }
   }
 
+  function getLatestEntries() {
+    const list = Array.isArray(window.liveTradeLatest) ? window.liveTradeLatest : [];
+    return list
+      .filter((item) => item && typeof item.series === 'string' && item.series.trim())
+      .map((item) => ({
+        series: item.series.trim(),
+        cuts: item.cuts === 8 ? 8 : 4,
+        features:
+          Array.isArray(item.features) && item.features.length === 2
+            ? [String(item.features[0] || ''), String(item.features[1] || '')]
+            : ['', '']
+      }));
+  }
+
+  function getLatestMap() {
+    const map = new Map();
+    for (const item of getLatestEntries()) {
+      map.set(item.series, item);
+    }
+    return map;
+  }
+
+  function getFavoriteSet() {
+    const list = Array.isArray(db.profile?.members)
+      ? db.profile.members
+      : db.profile?.name
+        ? [db.profile.name]
+        : [];
+    return new Set(list);
+  }
+
   function getActiveGenerations() {
     const known = new Set(members.map((m) => m.name));
+    const favs = getFavoriteSet();
+    const favNames = [];
     const gens = [];
+
     for (const key of Object.keys(photoMemberGenerations)) {
-      const names = (photoMemberGenerations[key] || [])
+      const sorted = (photoMemberGenerations[key] || [])
         .filter((name) => known.has(name) && Array.isArray(photoCatalogSource[name]))
         .sort((a, b) => a.localeCompare(b, 'ja'));
-      if (names.length) {
-        gens.push({ label: GEN_LABELS[key] || `${key}期生`, names });
+
+      const normals = [];
+      for (const name of sorted) {
+        if (favs.has(name)) favNames.push(name);
+        else normals.push(name);
+      }
+
+      if (normals.length) {
+        gens.push({ label: GEN_LABELS[key] || `${key}期生`, names: normals });
       }
     }
+
+    if (favNames.length) {
+      gens.unshift({ label: '推しメン', names: favNames });
+    }
+
     return gens;
   }
 
-  function getAllSeries() {
-    const set = new Set();
+  function getSeriesList() {
+    const latestNames = getLatestEntries().map((e) => e.series);
+    if (!state.showPast) return latestNames;
+
+    const set = new Set(latestNames);
     for (const gen of getActiveGenerations()) {
       for (const name of gen.names) {
         for (const s of photoCatalogSource[name] || []) {
@@ -67,6 +117,10 @@
             ? cfg.features
             : ['', '']
       };
+    }
+    const latest = getLatestMap().get(seriesName);
+    if (latest) {
+      return { cuts: latest.cuts, features: latest.features };
     }
     return { cuts: 4, features: ['', ''] };
   }
@@ -95,7 +149,11 @@
     );
   }
 
-  function updateOwnedCount(member, series, poseStr, delta) {
+  function updateOwnedCount(btn, delta) {
+    const member = btn.dataset.member;
+    const series = btn.dataset.series;
+    const poseStr = btn.dataset.pose;
+
     let rec = findOwnedRecord(member, series, poseStr);
     if (!rec) {
       if (delta <= 0) return;
@@ -112,17 +170,33 @@
       };
       db.photos.push(rec);
     }
+
     const prev = photoCount(rec);
     const next = Math.min(99999, Math.max(0, prev + delta));
     rec.count = next;
     rec.status = next > 0 ? '所持' : '未所持';
+
     try {
       save();
-      renderLiveTrade();
     } catch {
       rec.count = prev;
       rec.status = prev > 0 ? '所持' : '未所持';
       toast('保存できませんでした');
+      return;
+    }
+
+    const row = btn.closest('.lt-cut-row');
+    if (row) {
+      row.classList.toggle('is-owned', next > 0);
+      const badge = row.querySelector('.lt-count-badge');
+      if (badge) badge.textContent = `×${next}`;
+      const minus = row.querySelector('[data-lt-delta="-1"]');
+      if (minus) minus.disabled = next === 0;
+    }
+
+    const card = btn.closest('.lt-card');
+    if (card) {
+      card.classList.toggle('is-owned-card', Boolean(card.querySelector('.lt-cut-row.is-owned')));
     }
   }
 
@@ -155,6 +229,13 @@
   function getConfiguredFeatures() {
     ensureStore();
     const set = new Set();
+    for (const item of getLatestEntries()) {
+      if (item.cuts === 8) {
+        item.features.forEach((f) => {
+          if (f && f.trim()) set.add(f.trim());
+        });
+      }
+    }
     Object.values(db.liveTradeConfig).forEach((cfg) => {
       if (cfg?.cuts === 8 && Array.isArray(cfg.features)) {
         cfg.features.forEach((f) => {
@@ -203,7 +284,7 @@
 
   function renderLineupView() {
     const gens = getActiveGenerations();
-    const allSeries = getAllSeries();
+    const visibleSeries = getSeriesList();
 
     const seriesChips = `
       <button
@@ -211,7 +292,7 @@
         class="lt-chip ${state.selectedSeries.size === 0 ? 'is-selected' : ''}"
         data-lt-series-all
       >全体</button>
-      ${allSeries
+      ${visibleSeries
         .map(
           (s) => `
             <button
@@ -222,6 +303,11 @@
           `
         )
         .join('')}
+      <button
+        type="button"
+        class="lt-chip ${state.showPast ? 'is-selected' : ''}"
+        data-lt-toggle-past
+      >${state.showPast ? '最新のみに戻す' : '過去分も表示'}</button>
     `;
 
     const poseChips = `
@@ -279,13 +365,17 @@
       ? standardPhotoPoses.filter((p) => state.selectedPoses.has(p))
       : standardPhotoPoses;
 
+    const targetSeries = state.selectedSeries.size
+      ? visibleSeries.filter((s) => state.selectedSeries.has(s))
+      : visibleSeries;
+
     const cards = [];
     for (const member of targetMembers) {
-      const list = (photoCatalogSource[member] || []).filter((s) =>
-        state.selectedSeries.size ? state.selectedSeries.has(s) : true
-      );
-      for (let i = list.length - 1; i >= 0; i--) {
-        const series = list[i];
+      const catalogSet = new Set(photoCatalogSource[member] || []);
+      for (const series of targetSeries) {
+        if (state.showPast && !getLatestMap().has(series) && !catalogSet.has(series)) {
+          continue;
+        }
         const cfg = getSeriesConfig(series);
         let ownedAny = false;
         let cutsHtml = '';
@@ -379,7 +469,7 @@
 
   function renderWantView() {
     const gens = getActiveGenerations();
-    const allSeries = getAllSeries();
+    const visibleSeries = getSeriesList();
     const features = getConfiguredFeatures();
 
     const makeChips = (items, selectedSet, attr) =>
@@ -453,7 +543,7 @@
         <div class="live-trade-filter-row">
           <span class="live-trade-filter-label">種類</span>
           <div class="live-trade-chips">
-            ${makeChips(allSeries, state.wantSeries, 'data-lt-want-series')}
+            ${makeChips(visibleSeries, state.wantSeries, 'data-lt-want-series')}
           </div>
         </div>
         ${
@@ -569,6 +659,12 @@
         renderLiveTrade();
         return;
       }
+      if (btn.hasAttribute('data-lt-toggle-past')) {
+        state.showPast = !state.showPast;
+        state.selectedSeries.clear();
+        renderLiveTrade();
+        return;
+      }
       if (btn.hasAttribute('data-lt-member-all')) {
         state.selectedMembers.clear();
         renderLiveTrade();
@@ -600,12 +696,7 @@
         return;
       }
       if (btn.hasAttribute('data-lt-delta')) {
-        updateOwnedCount(
-          btn.dataset.member,
-          btn.dataset.series,
-          btn.dataset.pose,
-          Number(btn.dataset.ltDelta)
-        );
+        updateOwnedCount(btn, Number(btn.dataset.ltDelta));
         return;
       }
       if (btn.hasAttribute('data-lt-config')) {
