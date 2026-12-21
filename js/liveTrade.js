@@ -10,23 +10,19 @@
     selectedMembers: new Set(),
     selectedSeries: new Set(),
     selectedPoses: new Set(),
-    wantMembers: new Set(),
-    wantSeries: new Set(),
-    wantFeatures: new Set(),
-    wantPoses: new Set()
+    wantItems: [],
+    wantDraftMember: '',
+    wantDraftSeries: '',
+    wantDraftPose: '',
+    wantDraftFree: ''
   };
 
   function ensureStore() {
     if (!db.liveTradeConfig || typeof db.liveTradeConfig !== 'object') {
       db.liveTradeConfig = {};
     }
-    if (!db.liveTradeWants || typeof db.liveTradeWants !== 'object') {
-      db.liveTradeWants = {
-        members: [],
-        series: [],
-        features: [],
-        poses: []
-      };
+    if (!Array.isArray(db.liveTradeWantItems)) {
+      db.liveTradeWantItems = [];
     }
   }
 
@@ -106,12 +102,8 @@
     return gens;
   }
 
-  function getSeriesList() {
-    const latestNames = getLatestEntries().map((e) => e.series);
-    const q = state.pastQuery.trim().toLowerCase();
-    if (!q) return latestNames;
-
-    const set = new Set(latestNames);
+  function getAllSeriesNames() {
+    const set = new Set(getLatestEntries().map((e) => e.series));
     for (const gen of getActiveGenerations()) {
       for (const name of gen.names) {
         for (const s of photoCatalogSource[name] || []) {
@@ -119,7 +111,14 @@
         }
       }
     }
-    return [...set].filter((s) => s.toLowerCase().includes(q));
+    return [...set];
+  }
+
+  function getSeriesList() {
+    const latestNames = getLatestEntries().map((e) => e.series);
+    const q = state.pastQuery.trim().toLowerCase();
+    if (!q) return latestNames;
+    return getAllSeriesNames().filter((s) => s.toLowerCase().includes(q));
   }
 
   function getSeriesConfig(seriesName) {
@@ -216,14 +215,9 @@
     }
   }
 
-  function saveWantsToDb() {
+  function saveWantItems() {
     ensureStore();
-    db.liveTradeWants = {
-      members: [...state.wantMembers],
-      series: [...state.wantSeries],
-      features: [...state.wantFeatures],
-      poses: [...state.wantPoses]
-    };
+    db.liveTradeWantItems = state.wantItems.slice();
     try {
       save();
     } catch {
@@ -231,33 +225,19 @@
     }
   }
 
-  function loadWantsFromDb() {
+  function loadWantItems() {
     ensureStore();
-    const w = db.liveTradeWants;
-    state.wantMembers = new Set(Array.isArray(w.members) ? w.members : []);
-    state.wantSeries = new Set(Array.isArray(w.series) ? w.series : []);
-    state.wantFeatures = new Set(Array.isArray(w.features) ? w.features : []);
-    state.wantPoses = new Set(Array.isArray(w.poses) ? w.poses : []);
+    state.wantItems = Array.isArray(db.liveTradeWantItems)
+      ? db.liveTradeWantItems.filter((item) => item && typeof item.text === 'string')
+      : [];
   }
 
-  function getConfiguredFeatures() {
-    ensureStore();
-    const set = new Set();
-    for (const item of getLatestEntries()) {
-      if (item.cuts === 8) {
-        item.features.forEach((f) => {
-          if (f && f.trim()) set.add(f.trim());
-        });
-      }
-    }
-    Object.values(db.liveTradeConfig).forEach((cfg) => {
-      if (cfg?.cuts === 8 && Array.isArray(cfg.features)) {
-        cfg.features.forEach((f) => {
-          if (f && f.trim()) set.add(f.trim());
-        });
-      }
-    });
-    return [...set];
+  function addWantItem(text) {
+    const clean = text.trim();
+    if (!clean) return;
+    state.wantItems.push({ id: crypto.randomUUID(), text: clean });
+    saveWantItems();
+    renderLiveTrade();
   }
 
   function toggleSet(set, value) {
@@ -298,8 +278,13 @@
 
   function renderLineupView() {
     const gens = getActiveGenerations();
+    const allSeries = getAllSeriesNames();
     const visibleSeries = getSeriesList();
     const hasPastQuery = state.pastQuery.trim().length > 0;
+
+    const datalistOptions = allSeries
+      .map((s) => `<option value="${escapeHtml(s)}"></option>`)
+      .join('');
 
     const seriesChips = `
       <button
@@ -463,9 +448,11 @@
             <input
               type="search"
               id="ltPastSearch"
+              list="ltPastSeriesList"
               placeholder="過去シリーズ名で検索"
               value="${escapeHtml(state.pastQuery)}"
             >
+            <datalist id="ltPastSeriesList">${datalistOptions}</datalist>
             ${
               hasPastQuery
                 ? `<button type="button" class="lt-chip" data-lt-past-clear>クリア</button>`
@@ -496,72 +483,75 @@
 
   function renderWantView() {
     const gens = getActiveGenerations();
-    const visibleSeries = getSeriesList();
-    const features = getConfiguredFeatures();
+    const memberOptions = gens
+      .flatMap((g) => g.names)
+      .map(
+        (name) =>
+          `<option value="${escapeHtml(name)}" ${state.wantDraftMember === name ? 'selected' : ''}>${escapeHtml(name)}</option>`
+      )
+      .join('');
 
-    const makeChips = (items, selectedSet, attr) =>
-      items
-        .map(
-          (val) => `
-            <button
-              type="button"
-              class="lt-chip ${selectedSet.has(val) ? 'is-selected' : ''}"
-              ${attr}="${escapeHtml(val)}"
-            >${escapeHtml(val)}</button>
-          `
-        )
-        .join('');
+    const seriesOptions = getAllSeriesNames()
+      .map(
+        (s) =>
+          `<option value="${escapeHtml(s)}" ${state.wantDraftSeries === s ? 'selected' : ''}>${escapeHtml(s)}</option>`
+      )
+      .join('');
 
-    const tags = (set) =>
-      [...set]
-        .map((v) => `<span class="lt-sketchbook-tag">${escapeHtml(v)}</span>`)
-        .join('');
+    const poseOptions = standardPhotoPoses
+      .map(
+        (p) =>
+          `<option value="${escapeHtml(p)}" ${state.wantDraftPose === p ? 'selected' : ''}>${escapeHtml(p)}</option>`
+      )
+      .join('');
 
-    const hasAny =
-      state.wantMembers.size ||
-      state.wantSeries.size ||
-      state.wantFeatures.size ||
-      state.wantPoses.size;
+    const listHtml = state.wantItems.length
+      ? state.wantItems
+          .map(
+            (item) => `
+              <li class="lt-want-item">
+                <span class="lt-want-item-text">${escapeHtml(item.text)}</span>
+                ${
+                  state.editingWant
+                    ? `<button type="button" class="lt-chip" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
+                    : ''
+                }
+              </li>
+            `
+          )
+          .join('')
+      : `<div class="lt-sketchbook-empty">「条件を編集」から求を追加してください</div>`;
 
     const editorHtml = state.editingWant
       ? `
         <div class="lt-want-editor">
-          <div class="live-trade-filter-row">
-            <span class="live-trade-filter-label">メンバー</span>
-            <div class="live-trade-chips">
-              ${makeChips(
-                gens.flatMap((g) => g.names),
-                state.wantMembers,
-                'data-lt-want-member'
-              )}
-            </div>
+          <div class="lt-want-form-row">
+            <select id="ltWantMember" class="lt-input">
+              <option value="">メンバーを選択</option>
+              ${memberOptions}
+            </select>
+            <select id="ltWantSeries" class="lt-input">
+              <option value="">種類を選択</option>
+              ${seriesOptions}
+            </select>
+            <select id="ltWantPose" class="lt-input">
+              <option value="">ポーズを選択</option>
+              ${poseOptions}
+            </select>
+            <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
           </div>
-          <div class="live-trade-filter-row">
-            <span class="live-trade-filter-label">種類</span>
-            <div class="live-trade-chips">
-              ${makeChips(visibleSeries, state.wantSeries, 'data-lt-want-series')}
-            </div>
-          </div>
-          ${
-            features.length
-              ? `
-                <div class="live-trade-filter-row">
-                  <span class="live-trade-filter-label">特徴</span>
-                  <div class="live-trade-chips">
-                    ${makeChips(features, state.wantFeatures, 'data-lt-want-feature')}
-                  </div>
-                </div>
-              `
-              : ''
-          }
-          <div class="live-trade-filter-row">
-            <span class="live-trade-filter-label">ポーズ</span>
-            <div class="live-trade-chips">
-              ${makeChips(standardPhotoPoses, state.wantPoses, 'data-lt-want-pose')}
-            </div>
+          <div class="lt-want-form-row">
+            <input
+              type="text"
+              id="ltWantFree"
+              class="lt-input lt-input-free"
+              placeholder="自由入力（例：同種優先／コンプ目的／その他）"
+              value="${escapeHtml(state.wantDraftFree)}"
+            >
+            <button type="button" class="lt-chip is-selected" id="ltWantAddFree">＋ 自由入力を追加</button>
           </div>
           <div class="lt-want-actions">
-            <button type="button" class="lt-chip" id="ltWantClear">クリア</button>
+            <button type="button" class="lt-chip" id="ltWantClear">すべて削除</button>
             <button type="button" class="lt-chip is-selected" data-lt-toggle-want-edit>この内容で見せる</button>
           </div>
         </div>
@@ -578,31 +568,7 @@
             data-lt-toggle-want-edit
           >${state.editingWant ? '閉じる' : '条件を編集'}</button>
         </div>
-        ${
-          state.wantMembers.size
-            ? `<div class="lt-sketchbook-row"><span>メンバー</span>${tags(state.wantMembers)}</div>`
-            : ''
-        }
-        ${
-          state.wantSeries.size
-            ? `<div class="lt-sketchbook-row"><span>種類</span>${tags(state.wantSeries)}</div>`
-            : ''
-        }
-        ${
-          state.wantFeatures.size
-            ? `<div class="lt-sketchbook-row"><span>特徴</span>${tags(state.wantFeatures)}</div>`
-            : ''
-        }
-        ${
-          state.wantPoses.size
-            ? `<div class="lt-sketchbook-row"><span>ポーズ</span>${tags(state.wantPoses)}</div>`
-            : ''
-        }
-        ${
-          !hasAny
-            ? `<div class="lt-sketchbook-empty">「条件を編集」から求を選択してください</div>`
-            : ''
-        }
+        <ul class="lt-want-list">${listHtml}</ul>
       </section>
       ${editorHtml}
     `;
@@ -674,6 +640,15 @@
         if (selStart !== null) pastSearch.setSelectionRange(selStart, selStart);
       }
     }
+
+    const wantMember = $('#ltWantMember');
+    if (wantMember) wantMember.addEventListener('change', () => (state.wantDraftMember = wantMember.value));
+    const wantSeries = $('#ltWantSeries');
+    if (wantSeries) wantSeries.addEventListener('change', () => (state.wantDraftSeries = wantSeries.value));
+    const wantPose = $('#ltWantPose');
+    if (wantPose) wantPose.addEventListener('change', () => (state.wantDraftPose = wantPose.value));
+    const wantFree = $('#ltWantFree');
+    if (wantFree) wantFree.addEventListener('input', () => (state.wantDraftFree = wantFree.value));
   }
 
   function initLiveTrade() {
@@ -681,7 +656,7 @@
     if (!root || root.dataset.ready) return;
     root.dataset.ready = 'true';
 
-    loadWantsFromDb();
+    loadWantItems();
 
     root.addEventListener('click', (event) => {
       const btn = event.target.closest('button');
@@ -690,17 +665,42 @@
       if (btn.dataset.ltMode) {
         state.mode = btn.dataset.ltMode;
         if (state.mode === 'want') {
-          state.editingWant =
-            !state.wantMembers.size &&
-            !state.wantSeries.size &&
-            !state.wantFeatures.size &&
-            !state.wantPoses.size;
+          state.editingWant = state.wantItems.length === 0;
         }
         renderLiveTrade();
         return;
       }
       if (btn.hasAttribute('data-lt-toggle-want-edit')) {
         state.editingWant = !state.editingWant;
+        renderLiveTrade();
+        return;
+      }
+      if (btn.id === 'ltWantAddPreset') {
+        const parts = [state.wantDraftMember, state.wantDraftSeries, state.wantDraftPose].filter(Boolean);
+        if (!parts.length) {
+          toast('メンバー・種類・ポーズのいずれかを選んでください');
+          return;
+        }
+        state.wantDraftPose = '';
+        addWantItem(parts.join(' / '));
+        return;
+      }
+      if (btn.id === 'ltWantAddFree') {
+        if (!state.wantDraftFree.trim()) return;
+        const text = state.wantDraftFree;
+        state.wantDraftFree = '';
+        addWantItem(text);
+        return;
+      }
+      if (btn.hasAttribute('data-lt-want-remove')) {
+        state.wantItems = state.wantItems.filter((item) => item.id !== btn.dataset.ltWantRemove);
+        saveWantItems();
+        renderLiveTrade();
+        return;
+      }
+      if (btn.id === 'ltWantClear') {
+        state.wantItems = [];
+        saveWantItems();
         renderLiveTrade();
         return;
       }
@@ -746,39 +746,6 @@
       }
       if (btn.hasAttribute('data-lt-config')) {
         editSeriesConfig(btn.dataset.ltConfig);
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-member')) {
-        toggleSet(state.wantMembers, btn.dataset.ltWantMember);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-series')) {
-        toggleSet(state.wantSeries, btn.dataset.ltWantSeries);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-feature')) {
-        toggleSet(state.wantFeatures, btn.dataset.ltWantFeature);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-pose')) {
-        toggleSet(state.wantPoses, btn.dataset.ltWantPose);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.id === 'ltWantClear') {
-        state.wantMembers.clear();
-        state.wantSeries.clear();
-        state.wantFeatures.clear();
-        state.wantPoses.clear();
-        saveWantsToDb();
-        renderLiveTrade();
       }
     });
 
