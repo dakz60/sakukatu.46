@@ -1,170 +1,193 @@
 .live-trade-shell {
   --lt-accent: #f2a4c5;
+  --lt-accent-text: #1a1016;
   --lt-line: rgb(255 255 255 / 0.25);
   --lt-hover: rgb(255 255 255 / 0.08);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.live-trade-tabs {
-  display: flex;
-  gap: 20px;
-  border-bottom: 1px solid var(--lt-line);
-}
-
-.lt-btn {
+  gap: 14px;
+  color: inherit;
   font: inherit;
-  cursor: pointer;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #fff;
-  padding: 8px 4px;
-  min-height: 44px;
   text-shadow: inherit;
 }
 
-.lt-btn:hover {
+.live-trade-mode-switch {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  border-bottom: 1px solid var(--lt-line);
+}
+
+.live-trade-mode-btn {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  padding: 10px 4px;
+  font-size: 14px;
+  transition: transform 0.06s ease, background 0.1s ease;
+}
+
+.live-trade-mode-btn:active {
+  transform: scale(0.96);
   background: var(--lt-hover);
 }
 
-.lt-btn:focus-visible {
-  outline: 2px solid var(--lt-accent);
-  outline-offset: 2px;
-}
-
-.live-trade-tabs .lt-btn {
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  padding: 10px 4px;
-  font-size: 14px;
-}
-
-.live-trade-tabs .lt-btn.is-active {
+.live-trade-mode-btn.is-active {
   color: var(--lt-accent);
   border-bottom-color: var(--lt-accent);
   font-weight: 700;
 }
 
-.lt-filters {
+.live-trade-filters {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding-bottom: 14px;
+  gap: 8px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--lt-line);
 }
 
-.lt-filter-group {
+.live-trade-filter-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.lt-filter-group::-webkit-scrollbar {
+.live-trade-filter-row::-webkit-scrollbar {
   display: none;
 }
 
-.lt-filter-label {
-  flex: 0 0 84px;
+.live-trade-filter-label {
+  flex: 0 0 64px;
   font-size: 12px;
-  color: #fff;
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
-.lt-filter-options {
+.live-trade-chips {
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 8px;
 }
 
-.lt-filter-option {
+.lt-chip {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
   white-space: nowrap;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: transparent;
+  padding: 6px 10px;
   font-size: 13px;
-  padding: 6px 2px;
-  border-bottom: 2px solid transparent;
+  transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
 }
 
-.lt-filter-option.is-active {
-  color: var(--lt-accent);
-  border-bottom-color: var(--lt-accent);
+.lt-chip:hover {
+  background: var(--lt-hover);
+}
+
+.lt-chip:active {
+  transform: scale(0.95);
+  background: rgb(242 164 197 / 0.25);
+}
+
+.lt-chip.is-selected {
+  background: var(--lt-accent);
+  border-color: var(--lt-accent);
+  color: var(--lt-accent-text);
+  text-shadow: none;
   font-weight: 700;
 }
 
-.lt-main {
+#ltPastSearch {
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: transparent;
+  padding: 6px 10px;
+  font-size: 13px;
+  min-width: 180px;
+}
+
+.live-trade-board {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 164px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
 }
 
-.lt-members {
+.live-trade-members {
   position: sticky;
-  top: 16px;
+  top: 12px;
   max-height: calc(100dvh - 180px);
   overflow-y: auto;
   border-right: 1px solid var(--lt-line);
-  padding-right: 10px;
+  padding-right: 8px;
 }
 
 .lt-member-gen {
-  margin: 14px 0 4px;
+  margin: 12px 0 4px;
   font-size: 11px;
   color: var(--lt-accent);
-  letter-spacing: 0.04em;
+  opacity: 0.9;
 }
 
-.lt-member-gen:first-child {
-  margin-top: 0;
-}
-
-.lt-member {
+.lt-member-btn {
   display: block;
   width: 100%;
   text-align: left;
-  padding: 8px 6px;
-  min-height: 40px;
-  font-size: 14px;
-  border-left: 2px solid transparent;
-}
-
-.lt-member.is-active {
-  color: var(--lt-accent);
-  border-left-color: var(--lt-accent);
-  font-weight: 700;
-  background: rgb(242 164 197 / 0.1);
-}
-
-.lt-panel {
-  min-width: 0;
-}
-
-.lt-summary {
-  margin: 0 0 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--lt-line);
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 7px 8px;
   font-size: 13px;
-  font-weight: 400;
-  color: var(--lt-accent);
+  transition: transform 0.06s ease, background 0.1s ease;
 }
 
-.lt-grid {
+.lt-member-btn:hover {
+  background: var(--lt-hover);
+}
+
+.lt-member-btn:active {
+  transform: scale(0.97);
+  background: rgb(242 164 197 / 0.25);
+}
+
+.lt-member-btn.is-selected {
+  background: var(--lt-accent);
+  color: var(--lt-accent-text);
+  text-shadow: none;
+  font-weight: 700;
+}
+
+.live-trade-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0 28px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
 }
 
 .lt-card {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--lt-line);
+  padding: 12px;
+  border: 1px solid var(--lt-line);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
 }
 
-.lt-card.is-owned {
-  border-bottom-color: var(--lt-accent);
+.lt-card.is-owned-card {
+  border-color: var(--lt-accent);
 }
 
 .lt-card-head {
@@ -174,106 +197,173 @@
   gap: 8px;
 }
 
-.lt-title {
-  font-size: 15px;
+.lt-card-member {
+  font-size: 14px;
   font-weight: 700;
-  color: #fff;
+}
+
+.lt-card-series {
+  margin-top: 2px;
+  font-size: 12px;
+  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 
-.lt-card.is-owned .lt-title {
+.lt-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.lt-badge {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.lt-badge-feature {
+  border: 1px solid var(--lt-line);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.lt-cut-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lt-feature-title {
+  margin: 6px 0 2px;
+  font-size: 11px;
   color: var(--lt-accent);
 }
 
-.lt-config-btn {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 2px 4px;
-  font-size: 12px;
-  opacity: 0.85;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.lt-cut-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.12);
 }
 
-.lt-meta {
-  margin-top: 4px;
+.lt-cut-row.is-owned .lt-cut-pose,
+.lt-cut-row.is-owned .lt-count-badge {
+  color: var(--lt-accent);
+  font-weight: 700;
+}
+
+.lt-cut-pose {
   font-size: 13px;
-  color: #fff;
-  opacity: 0.9;
 }
 
-.lt-count {
+.lt-counter {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 6px;
 }
 
-.lt-count span {
-  min-width: 64px;
+.lt-count-badge {
+  min-width: 28px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 
-.lt-count button {
-  width: 40px;
-  min-height: 40px;
+.lt-counter-btn {
+  width: 28px;
+  height: 28px;
   padding: 0;
-  font-size: 20px;
-  color: var(--lt-accent);
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  cursor: pointer;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  transition: transform 0.06s ease, background 0.1s ease;
 }
 
-.lt-count button:disabled {
+.lt-counter-btn:active:not(:disabled) {
+  transform: scale(0.9);
+  background: var(--lt-accent);
+  color: var(--lt-accent-text);
+  border-color: var(--lt-accent);
+  text-shadow: none;
+}
+
+.lt-counter-btn:disabled {
   opacity: 0.3;
   cursor: default;
 }
 
-.lt-wanted-panel textarea {
-  width: 100%;
-  min-height: 260px;
-  padding: 14px 0;
-  border: 0;
-  border-bottom: 1px solid var(--lt-accent);
-  border-radius: 0;
-  background: transparent;
-  color: #fff;
-  font: inherit;
-  font-size: 22px;
-  line-height: 1.7;
-  resize: vertical;
-  text-shadow: inherit;
+.lt-sketchbook {
+  padding: 16px;
+  border: 1px solid var(--lt-accent);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.04);
 }
 
-.lt-wanted-panel textarea:focus {
-  outline: none;
-  border-bottom-width: 2px;
-}
-
-.lt-wanted-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 20px;
-  margin-top: 12px;
-}
-
-#ltSaveWanted {
-  color: var(--lt-accent);
+.lt-sketchbook-head {
+  font-size: 16px;
   font-weight: 700;
-  border-bottom: 1px solid var(--lt-accent);
+  color: var(--lt-accent);
+  margin-bottom: 10px;
+}
+
+.lt-sketchbook-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.lt-sketchbook-tag {
+  border: 1px solid var(--lt-line);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-weight: 700;
+}
+
+.lt-sketchbook-memo {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.lt-want-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lt-want-memo {
+  width: 100%;
+  min-height: 90px;
+  font: inherit;
+  color: inherit;
+  text-shadow: inherit;
+  border: 1px solid var(--lt-line);
+  border-radius: 6px;
+  background: transparent;
+  padding: 8px 10px;
+  resize: vertical;
 }
 
 @media (max-width: 720px) {
-  .lt-main {
+  .live-trade-board {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: 12px;
   }
 
-  .lt-members {
+  .live-trade-members {
     position: static;
     display: flex;
-    gap: 12px;
+    gap: 6px;
     overflow-x: auto;
     max-height: none;
     border-right: 0;
@@ -285,16 +375,9 @@
     display: none;
   }
 
-  .lt-member {
+  .lt-member-btn {
     width: auto;
     white-space: nowrap;
-    border-left: 0;
-    border-bottom: 2px solid transparent;
-    padding: 6px 2px;
-  }
-
-  .lt-member.is-active {
-    border-bottom-color: var(--lt-accent);
-    background: transparent;
+    padding: 6px 10px;
   }
 }
