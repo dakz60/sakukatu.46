@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/photos.css?v=20261106-split2" />
     <link rel="stylesheet" href="css/goods.css?v=20261106-split2" />
     <link rel="stylesheet" href="css/places.css?v=20261107-map1" />
-    <link rel="stylesheet" href="css/liveTrade.css">
+    <link rel="stylesheet" href="css/liveTrade.css" />
   </head>
 
   <body>
@@ -42,6 +42,9 @@
             </button>
             <button data-page="photos">
               <span class="ico">▧</span>生写真コレクション
+            </button>
+            <button data-page="liveTrade">
+              <span class="ico">⇄</span>現地トレード
             </button>
             <button data-page="lives">
               <span class="ico">♫</span>ライブ参戦記録
@@ -77,7 +80,7 @@
             </button>
 
             <div class="crumb">
-              マイページ　/　<b id="crumb">ホーム</b>
+              マイページ / <b id="crumb">ホーム</b>
             </div>
           </div>
 
@@ -536,6 +539,19 @@
           </div>
         </section>
 
+        <section class="section" id="page-liveTrade">
+          <div class="page-head">
+            <div>
+              <h2>現地トレード</h2>
+              <p>
+                横画面で所持状況の確認・枚数更新・相手への「求」表示ができます。
+              </p>
+            </div>
+          </div>
+
+          <div id="liveTradeRoot"></div>
+        </section>
+
         <section class="section" id="page-lives">
           <div class="page-head">
             <div>
@@ -904,6 +920,7 @@
     <script src="js/favorites.js?v=20261107-map1"></script>
     <script src="js/goodsBrowser.js?v=20261107-map1"></script>
     <script src="js/photoBrowser.js?v=20261110-usagi1"></script>
+    <script src="js/liveTrade.js"></script>
     <script src="js/places.js?v=20261107-map1"></script>
     <script src="js/ui.js?v=20261107-map1"></script>
     <script src="js/forms.js?v=20261107-map1"></script>
