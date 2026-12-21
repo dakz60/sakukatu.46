@@ -5,15 +5,15 @@
 
   const state = {
     mode: 'lineup',
-    showPast: false,
+    editingWant: false,
+    pastQuery: '',
     selectedMembers: new Set(),
     selectedSeries: new Set(),
     selectedPoses: new Set(),
     wantMembers: new Set(),
     wantSeries: new Set(),
     wantFeatures: new Set(),
-    wantPoses: new Set(),
-    wantMemo: ''
+    wantPoses: new Set()
   };
 
   function ensureStore() {
@@ -25,8 +25,7 @@
         members: [],
         series: [],
         features: [],
-        poses: [],
-        memo: ''
+        poses: []
       };
     }
   }
@@ -62,16 +61,32 @@
     return new Set(list);
   }
 
+  function getSortKey(memberObj, fallbackName) {
+    if (!memberObj) return fallbackName;
+    return (
+      memberObj.kana ||
+      memberObj.yomi ||
+      memberObj.furigana ||
+      memberObj.reading ||
+      fallbackName
+    );
+  }
+
   function getActiveGenerations() {
-    const known = new Set(members.map((m) => m.name));
+    const memberMap = new Map(members.map((m) => [m.name, m]));
     const favs = getFavoriteSet();
     const favNames = [];
     const gens = [];
 
     for (const key of Object.keys(photoMemberGenerations)) {
       const sorted = (photoMemberGenerations[key] || [])
-        .filter((name) => known.has(name) && Array.isArray(photoCatalogSource[name]))
-        .sort((a, b) => a.localeCompare(b, 'ja'));
+        .filter((name) => memberMap.has(name) && Array.isArray(photoCatalogSource[name]))
+        .sort((a, b) =>
+          getSortKey(memberMap.get(a), a).localeCompare(
+            getSortKey(memberMap.get(b), b),
+            'ja'
+          )
+        );
 
       const normals = [];
       for (const name of sorted) {
@@ -80,60 +95,7 @@
       }
 
       if (normals.length) {
-        gens.push({ label: GEN_LABELS[key] || `${key}期生`, names: normals });
-      }
-    }
-
-    if (favNames.length) {
-      gens.unshift({ label: '推しメン', names: favNames });
-    }
-
-    return gens;
-  }
-
-  function getSeriesList() {
-    const latestNames = getLatestEntries().map((e) => e.series);
-    if (!state.showPast) return latestNames;
-
-    const set = new Set(latestNames);
-    for (const gen of getActiveGenerations()) {
-      for (const name of gen.names) {
-        for (const s of photoCatalogSource[name] || []) {
-          if (s && s.trim()) set.add(s.trim());
-        }
-      }
-    }
-    return [...set];
-  }
-
-  function getSeriesConfig(seriesName) {
-    ensureStore();
-    const cfg = db.liveTradeConfig[seriesName];
-    if (cfg && (cfg.cuts === 4 || cfg.cuts === 8)) {
-      return {
-        cuts: cfg.cuts,
-        features:
-          Array.isArray(cfg.features) && cfg.features.length === 2
-            ? cfg.features
-            : ['', '']
-      };
-    }
-    const latest = getLatestMap().get(seriesName);
-    if (latest) {
-      return { cuts: latest.cuts, features: latest.features };
-    }
-    return { cuts: 4, features: ['', ''] };
-  }
-
-  function poseKey(pose, featureName) {
-    return featureName ? `${featureName}｜${pose}` : pose;
-  }
-
-  function buildOwnedMap() {
-    const map = new Map();
-    for (const p of db.photos) {
-      if (p.inventory !== 'collection') continue;
-      const key = `${p.member || ''}\0${p.series || ''}\0${p.pose || ''}`;
+        gens.push({ label: GEN_LABELS[key] || `${key}期生`, names: normals }); } }  if (favNames.length) { gens.unshift({ label: '推しメン', names: favNames }); }  return gens; }  function getSeriesList() { const latestNames = getLatestEntries().map((e) => e.series); const q = state.pastQuery.trim().toLowerCase(); if (!q) return latestNames;  const set = new Set(latestNames); for (const gen of getActiveGenerations()) { for (const name of gen.names) { for (const s of photoCatalogSource[name] \vert{}\vert{} []) { if (s && s.trim()) set.add(s.trim()); } } } return [...set].filter((s) => s.toLowerCase().includes(q)); }  function getSeriesConfig(seriesName) { ensureStore(); const cfg = db.liveTradeConfig[seriesName]; if (cfg && (cfg.cuts === 4 \vert{}\vert{} cfg.cuts === 8)) { return { cuts: cfg.cuts, features: Array.isArray(cfg.features) && cfg.features.length === 2 ? cfg.features : ['', ''] }; } const latest = getLatestMap().get(seriesName); if (latest) { return { cuts: latest.cuts, features: latest.features }; } return { cuts: 4, features: ['', ''] }; }  function poseKey(pose, featureName) { return featureName ? `${featureName}｜${pose}` : pose; }  function buildOwnedMap() { const map = new Map(); for (const p of db.photos) { if (p.inventory !== 'collection') continue; const key = `${p.member || ''}\0${p.series \vert{}\vert{} ''}\0${p.pose || ''}`;
       map.set(key, (map.get(key) || 0) + photoCount(p));
     }
     return map;
@@ -189,70 +151,7 @@
     if (row) {
       row.classList.toggle('is-owned', next > 0);
       const badge = row.querySelector('.lt-count-badge');
-      if (badge) badge.textContent = `×${next}`;
-      const minus = row.querySelector('[data-lt-delta="-1"]');
-      if (minus) minus.disabled = next === 0;
-    }
-
-    const card = btn.closest('.lt-card');
-    if (card) {
-      card.classList.toggle('is-owned-card', Boolean(card.querySelector('.lt-cut-row.is-owned')));
-    }
-  }
-
-  function saveWantsToDb() {
-    ensureStore();
-    db.liveTradeWants = {
-      members: [...state.wantMembers],
-      series: [...state.wantSeries],
-      features: [...state.wantFeatures],
-      poses: [...state.wantPoses],
-      memo: state.wantMemo
-    };
-    try {
-      save();
-    } catch {
-      toast('求の保存に失敗しました');
-    }
-  }
-
-  function loadWantsFromDb() {
-    ensureStore();
-    const w = db.liveTradeWants;
-    state.wantMembers = new Set(Array.isArray(w.members) ? w.members : []);
-    state.wantSeries = new Set(Array.isArray(w.series) ? w.series : []);
-    state.wantFeatures = new Set(Array.isArray(w.features) ? w.features : []);
-    state.wantPoses = new Set(Array.isArray(w.poses) ? w.poses : []);
-    state.wantMemo = typeof w.memo === 'string' ? w.memo : '';
-  }
-
-  function getConfiguredFeatures() {
-    ensureStore();
-    const set = new Set();
-    for (const item of getLatestEntries()) {
-      if (item.cuts === 8) {
-        item.features.forEach((f) => {
-          if (f && f.trim()) set.add(f.trim());
-        });
-      }
-    }
-    Object.values(db.liveTradeConfig).forEach((cfg) => {
-      if (cfg?.cuts === 8 && Array.isArray(cfg.features)) {
-        cfg.features.forEach((f) => {
-          if (f && f.trim()) set.add(f.trim());
-        });
-      }
-    });
-    return [...set];
-  }
-
-  function toggleSet(set, value) {
-    if (set.has(value)) set.delete(value);
-    else set.add(value);
-  }
-
-  function renderCutRow(ownedMap, member, series, poseLabel, poseValue) {
-    const cnt = ownedMap.get(`${member}\0${series}\0${poseValue}`) || 0;
+      if (badge) badge.textContent = `×${next}`; const minus = row.querySelector('[data-lt-delta="-1"]'); if (minus) minus.disabled = next === 0; }  const card = btn.closest('.lt-card'); if (card) { card.classList.toggle('is-owned-card', Boolean(card.querySelector('.lt-cut-row.is-owned'))); } }  function saveWantsToDb() { ensureStore(); db.liveTradeWants = { members: [...state.wantMembers], series: [...state.wantSeries], features: [...state.wantFeatures], poses: [...state.wantPoses] }; try { save(); } catch { toast('求の保存に失敗しました'); } }  function loadWantsFromDb() { ensureStore(); const w = db.liveTradeWants; state.wantMembers = new Set(Array.isArray(w.members) ? w.members : []); state.wantSeries = new Set(Array.isArray(w.series) ? w.series : []); state.wantFeatures = new Set(Array.isArray(w.features) ? w.features : []); state.wantPoses = new Set(Array.isArray(w.poses) ? w.poses : []); }  function getConfiguredFeatures() { ensureStore(); const set = new Set(); for (const item of getLatestEntries()) { if (item.cuts === 8) { item.features.forEach((f) => { if (f && f.trim()) set.add(f.trim()); }); } } Object.values(db.liveTradeConfig).forEach((cfg) => { if (cfg?.cuts === 8 && Array.isArray(cfg.features)) { cfg.features.forEach((f) => { if (f && f.trim()) set.add(f.trim()); }); } }); return [...set]; }  function toggleSet(set, value) { if (set.has(value)) set.delete(value); else set.add(value); }  function renderCutRow(ownedMap, member, series, poseLabel, poseValue) { const cnt = ownedMap.get(`${member}\0${series}\0${poseValue}`) || 0;
     return `
       <div class="lt-cut-row ${cnt > 0 ? 'is-owned' : ''}">
         <span class="lt-cut-pose">${escapeHtml(poseLabel)}</span>
@@ -264,7 +163,7 @@
             data-member="${escapeHtml(member)}"
             data-series="${escapeHtml(series)}"
             data-pose="${escapeHtml(poseValue)}"
-            aria-label="${escapeHtml(member)} ${escapeHtml(series)} ${escapeHtml(poseLabel)}を減らす"
+            aria-label="${escapeHtml(member)} ${escapeHtml(series)}${escapeHtml(poseLabel)}を減らす"
             ${cnt === 0 ? 'disabled' : ''}
           >−</button>
           <span class="lt-count-badge">×${cnt}</span>
@@ -275,7 +174,7 @@
             data-member="${escapeHtml(member)}"
             data-series="${escapeHtml(series)}"
             data-pose="${escapeHtml(poseValue)}"
-            aria-label="${escapeHtml(member)} ${escapeHtml(series)} ${escapeHtml(poseLabel)}を増やす"
+            aria-label="${escapeHtml(member)} ${escapeHtml(series)}${escapeHtml(poseLabel)}を増やす"
           >＋</button>
         </div>
       </div>
@@ -285,6 +184,7 @@
   function renderLineupView() {
     const gens = getActiveGenerations();
     const visibleSeries = getSeriesList();
+    const hasPastQuery = state.pastQuery.trim().length > 0;
 
     const seriesChips = `
       <button
@@ -303,11 +203,6 @@
           `
         )
         .join('')}
-      <button
-        type="button"
-        class="lt-chip ${state.showPast ? 'is-selected' : ''}"
-        data-lt-toggle-past
-      >${state.showPast ? '最新のみに戻す' : '過去分も表示'}</button>
     `;
 
     const poseChips = `
@@ -369,11 +264,12 @@
       ? visibleSeries.filter((s) => state.selectedSeries.has(s))
       : visibleSeries;
 
+    const latestMap = getLatestMap();
     const cards = [];
     for (const member of targetMembers) {
       const catalogSet = new Set(photoCatalogSource[member] || []);
       for (const series of targetSeries) {
-        if (state.showPast && !getLatestMap().has(series) && !catalogSet.has(series)) {
+        if (hasPastQuery && !latestMap.has(series) && !catalogSet.has(series)) {
           continue;
         }
         const cfg = getSeriesConfig(series);
@@ -383,11 +279,7 @@
         if (cfg.cuts === 8) {
           cutsHtml = cfg.features
             .map((feat, idx) => {
-              const label = feat.trim() || `特徴${idx + 1}`;
-              const rows = targetPoses
-                .map((pose) => {
-                  const pKey = poseKey(pose, label);
-                  if ((ownedMap.get(`${member}\0${series}\0${pKey}`) || 0) > 0) {
+              const label = feat.trim() || `特徴${idx + 1}`; const rows = targetPoses .map((pose) => { const pKey = poseKey(pose, label); if ((ownedMap.get(`${member}\0${series}\0${pKey}`) || 0) > 0) {
                     ownedAny = true;
                   }
                   return renderCutRow(ownedMap, member, series, pose, pKey);
@@ -395,8 +287,7 @@
                 .join('');
               return `
                 <div class="lt-feature-group">
-                  <div class="lt-feature-title">${escapeHtml(label)}</div>
-                  ${rows}
+                  <div class="lt-feature-title">${escapeHtml(label)}</div>${rows}
                 </div>
               `;
             })
@@ -447,304 +338,20 @@
     return `
       <div class="live-trade-filters">
         <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">種類</span>
-          <div class="live-trade-chips">${seriesChips}</div>
-        </div>
-        <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">ポーズ</span>
-          <div class="live-trade-chips">${poseChips}</div>
-        </div>
-      </div>
-
-      <div class="live-trade-board">
-        <aside class="live-trade-members" aria-label="メンバー絞り込み">
-          ${memberSidebar}
-        </aside>
-        <div class="live-trade-grid">
-          ${cards.join('') || empty('条件に合う生写真がありません')}
-        </div>
-      </div>
-    `;
-  }
-
-  function renderWantView() {
-    const gens = getActiveGenerations();
-    const visibleSeries = getSeriesList();
-    const features = getConfiguredFeatures();
-
-    const makeChips = (items, selectedSet, attr) =>
-      items
-        .map(
-          (val) => `
-            <button
-              type="button"
-              class="lt-chip ${selectedSet.has(val) ? 'is-selected' : ''}"
-              ${attr}="${escapeHtml(val)}"
-            >${escapeHtml(val)}</button>
-          `
-        )
-        .join('');
-
-    const tags = (set) =>
-      [...set]
-        .map((v) => `<span class="lt-sketchbook-tag">${escapeHtml(v)}</span>`)
-        .join('');
-
-    return `
-      <section class="lt-sketchbook" aria-label="相手に見せる求カード">
-        <div class="lt-sketchbook-head">求（さがしています）</div>
-        ${
-          state.wantMembers.size
-            ? `<div class="lt-sketchbook-row"><span>メンバー：</span>${tags(state.wantMembers)}</div>`
-            : ''
-        }
-        ${
-          state.wantSeries.size
-            ? `<div class="lt-sketchbook-row"><span>種類：</span>${tags(state.wantSeries)}</div>`
-            : ''
-        }
-        ${
-          state.wantFeatures.size
-            ? `<div class="lt-sketchbook-row"><span>特徴：</span>${tags(state.wantFeatures)}</div>`
-            : ''
-        }
-        ${
-          state.wantPoses.size
-            ? `<div class="lt-sketchbook-row"><span>ポーズ：</span>${tags(state.wantPoses)}</div>`
-            : ''
-        }
-        ${
-          state.wantMemo.trim()
-            ? `<div class="lt-sketchbook-memo">${escapeHtml(state.wantMemo.trim())}</div>`
-            : ''
-        }
-        ${
-          !state.wantMembers.size &&
-          !state.wantSeries.size &&
-          !state.wantFeatures.size &&
-          !state.wantPoses.size &&
-          !state.wantMemo.trim()
-            ? `<div style="color:#666;font-weight:700;">下の条件をタップすると、ここに大きく表示されます。</div>`
-            : ''
-        }
-      </section>
-
-      <div class="lt-want-editor">
-        <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">メンバー</span>
+          <span class="live-trade-filter-label">過去検索</span>
           <div class="live-trade-chips">
-            ${makeChips(
-              gens.flatMap((g) => g.names),
-              state.wantMembers,
-              'data-lt-want-member'
-            )}
+            <input
+              type="search"
+              id="ltPastSearch"
+              placeholder="過去シリーズ名で検索"
+              value="${escapeHtml(state.pastQuery)}"
+            >
+            ${
+              hasPastQuery
+                ? `<button type="button" class="lt-chip" data-lt-past-clear>クリア</button>`
+                : ''
+            }
           </div>
         </div>
         <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">種類</span>
-          <div class="live-trade-chips">
-            ${makeChips(visibleSeries, state.wantSeries, 'data-lt-want-series')}
-          </div>
-        </div>
-        ${
-          features.length
-            ? `
-              <div class="live-trade-filter-row">
-                <span class="live-trade-filter-label">特徴</span>
-                <div class="live-trade-chips">
-                  ${makeChips(features, state.wantFeatures, 'data-lt-want-feature')}
-                </div>
-              </div>
-            `
-            : ''
-        }
-        <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">ポーズ</span>
-          <div class="live-trade-chips">
-            ${makeChips(standardPhotoPoses, state.wantPoses, 'data-lt-want-pose')}
-          </div>
-        </div>
-        <div class="live-trade-filter-row">
-          <span class="live-trade-filter-label">メモ</span>
-          <textarea
-            id="ltWantMemo"
-            class="lt-want-memo"
-            placeholder="例：コンプまであとヨリだけ／同種優先など"
-          >${escapeHtml(state.wantMemo)}</textarea>
-        </div>
-        <div style="display:flex;justify-content:flex-end;">
-          <button type="button" class="secondary" id="ltWantClear">求をクリア</button>
-        </div>
-      </div>
-    `;
-  }
-
-  function editSeriesConfig(seriesName) {
-    const cfg = getSeriesConfig(seriesName);
-    const cutsInput = prompt(
-      `「${seriesName}」のカット数を入力してください（4 または 8）`,
-      String(cfg.cuts)
-    );
-    if (cutsInput === null) return;
-    const cuts = Number(cutsInput.trim()) === 8 ? 8 : 4;
-
-    let features = ['', ''];
-    if (cuts === 8) {
-      const f1 = prompt('特徴名1を入力してください（例：衣装A / 笑顔）', cfg.features[0] || '');
-      if (f1 === null) return;
-      const f2 = prompt('特徴名2を入力してください（例：衣装B / クール）', cfg.features[1] || '');
-      if (f2 === null) return;
-      features = [f1.trim(), f2.trim()];
-    }
-
-    ensureStore();
-    db.liveTradeConfig[seriesName] = { cuts, features };
-    try {
-      save();
-      renderLiveTrade();
-      toast('種類設定を保存しました');
-    } catch {
-      toast('設定を保存できませんでした');
-    }
-  }
-
-  function renderLiveTrade() {
-    const root = $('#liveTradeRoot');
-    if (!root) return;
-
-    root.innerHTML = `
-      <div class="live-trade-shell">
-        <div class="live-trade-mode-switch" role="tablist" aria-label="現地トレード表示切替">
-          <button
-            type="button"
-            class="live-trade-mode-btn ${state.mode === 'lineup' ? 'is-active' : ''}"
-            data-lt-mode="lineup"
-          >ラインナップ・枚数</button>
-          <button
-            type="button"
-            class="live-trade-mode-btn ${state.mode === 'want' ? 'is-active' : ''}"
-            data-lt-mode="want"
-          >求を見せる</button>
-        </div>
-        ${state.mode === 'want' ? renderWantView() : renderLineupView()}
-      </div>
-    `;
-
-    const memo = $('#ltWantMemo');
-    if (memo) {
-      memo.addEventListener('input', () => {
-        state.wantMemo = memo.value;
-        saveWantsToDb();
-        const box = root.querySelector('.lt-sketchbook-memo');
-        if (box) {
-          box.textContent = memo.value.trim();
-        }
-      });
-    }
-  }
-
-  function initLiveTrade() {
-    const root = $('#liveTradeRoot');
-    if (!root || root.dataset.ready) return;
-    root.dataset.ready = 'true';
-
-    loadWantsFromDb();
-
-    root.addEventListener('click', (event) => {
-      const btn = event.target.closest('button');
-      if (!btn || !root.contains(btn)) return;
-
-      if (btn.dataset.ltMode) {
-        state.mode = btn.dataset.ltMode;
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-toggle-past')) {
-        state.showPast = !state.showPast;
-        state.selectedSeries.clear();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-member-all')) {
-        state.selectedMembers.clear();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-series-all')) {
-        state.selectedSeries.clear();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-pose-all')) {
-        state.selectedPoses.clear();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-member')) {
-        toggleSet(state.selectedMembers, btn.dataset.ltMember);
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-series')) {
-        toggleSet(state.selectedSeries, btn.dataset.ltSeries);
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-pose')) {
-        toggleSet(state.selectedPoses, btn.dataset.ltPose);
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-delta')) {
-        updateOwnedCount(btn, Number(btn.dataset.ltDelta));
-        return;
-      }
-      if (btn.hasAttribute('data-lt-config')) {
-        editSeriesConfig(btn.dataset.ltConfig);
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-member')) {
-        toggleSet(state.wantMembers, btn.dataset.ltWantMember);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-series')) {
-        toggleSet(state.wantSeries, btn.dataset.ltWantSeries);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-feature')) {
-        toggleSet(state.wantFeatures, btn.dataset.ltWantFeature);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.hasAttribute('data-lt-want-pose')) {
-        toggleSet(state.wantPoses, btn.dataset.ltWantPose);
-        saveWantsToDb();
-        renderLiveTrade();
-        return;
-      }
-      if (btn.id === 'ltWantClear') {
-        state.wantMembers.clear();
-        state.wantSeries.clear();
-        state.wantFeatures.clear();
-        state.wantPoses.clear();
-        state.wantMemo = '';
-        saveWantsToDb();
-        renderLiveTrade();
-      }
-    });
-
-    document.addEventListener('pagechange', () => {
-      if ($('#page-liveTrade')?.classList.contains('active')) {
-        renderLiveTrade();
-      }
-    });
-  }
-
-  window.initLiveTrade = initLiveTrade;
-  window.renderLiveTrade = renderLiveTrade;
-})();
+          <span
