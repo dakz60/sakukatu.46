@@ -333,8 +333,7 @@
       ${gens
         .map(
           (g) => `
-            <div class="lt-member-gen">${escapeHtml(g.label)}</div>
-            ${g.names
+            <div class="lt-member-gen">${escapeHtml(g.label)}</div>${g.names
               .map(
                 (name) => `
                   <button
@@ -485,17 +484,11 @@
     const gens = getActiveGenerations();
     const memberOptions = gens
       .flatMap((g) => g.names)
-      .map(
-        (name) =>
-          `<option value="${escapeHtml(name)}" ${state.wantDraftMember === name ? 'selected' : ''}>${escapeHtml(name)}</option>`
-      )
+      .map((name) => `<option value="${escapeHtml(name)}"></option>`)
       .join('');
 
     const seriesOptions = getAllSeriesNames()
-      .map(
-        (s) =>
-          `<option value="${escapeHtml(s)}" ${state.wantDraftSeries === s ? 'selected' : ''}>${escapeHtml(s)}</option>`
-      )
+      .map((s) => `<option value="${escapeHtml(s)}"></option>`)
       .join('');
 
     const poseChips = standardPhotoPoses
@@ -531,14 +524,24 @@
       ? `
         <div class="lt-want-editor">
           <div class="lt-want-form-row">
-            <select id="ltWantMember" class="lt-input">
-              <option value="">メンバーを選択</option>
-              ${memberOptions}
-            </select>
-            <select id="ltWantSeries" class="lt-input">
-              <option value="">種類を選択</option>
-              ${seriesOptions}
-            </select>
+            <input
+              type="search"
+              id="ltWantMember"
+              class="lt-input"
+              list="ltWantMemberList"
+              placeholder="メンバーを検索・入力"
+              value="${escapeHtml(state.wantDraftMember)}"
+            >
+            <datalist id="ltWantMemberList">${memberOptions}</datalist>
+            <input
+              type="search"
+              id="ltWantSeries"
+              class="lt-input lt-input-free"
+              list="ltWantSeriesList"
+              placeholder="種類（シリーズ）を検索・入力"
+              value="${escapeHtml(state.wantDraftSeries)}"
+            >
+            <datalist id="ltWantSeriesList">${seriesOptions}</datalist>
           </div>
           <div class="lt-want-form-row">
             <span class="live-trade-filter-label">ポーズ</span>
@@ -647,9 +650,9 @@
     }
 
     const wantMember = $('#ltWantMember');
-    if (wantMember) wantMember.addEventListener('change', () => (state.wantDraftMember = wantMember.value));
+    if (wantMember) wantMember.addEventListener('input', () => (state.wantDraftMember = wantMember.value));
     const wantSeries = $('#ltWantSeries');
-    if (wantSeries) wantSeries.addEventListener('change', () => (state.wantDraftSeries = wantSeries.value));
+    if (wantSeries) wantSeries.addEventListener('input', () => (state.wantDraftSeries = wantSeries.value));
     const wantFree = $('#ltWantFree');
     if (wantFree) wantFree.addEventListener('input', () => (state.wantDraftFree = wantFree.value));
   }
@@ -687,7 +690,7 @@
         const posesText = standardPhotoPoses
           .filter((p) => state.wantDraftPoses.has(p))
           .join('・');
-        const parts = [state.wantDraftMember, state.wantDraftSeries, posesText].filter(Boolean);
+        const parts = [state.wantDraftMember.trim(), state.wantDraftSeries.trim(), posesText].filter(Boolean);
         if (!parts.length) {
           toast('メンバー・種類・ポーズのいずれかを選んでください');
           return;
