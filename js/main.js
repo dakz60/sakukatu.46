@@ -1,6 +1,7 @@
 'use strict';
 
 initPhotoBrowser();
+initLiveTrade();
 initGoodsBrowser();
 initPlaces();
 initForms();
