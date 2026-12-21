@@ -75,6 +75,16 @@
     return featureName ? `${featureName}｜${pose}` : pose;
   }
 
+  function buildOwnedMap() {
+    const map = new Map();
+    for (const p of db.photos) {
+      if (p.inventory !== 'collection') continue;
+      const key = `${p.member || ''}\0${p.series || ''}\0${p.pose || ''}`;
+      map.set(key, (map.get(key) || 0) + photoCount(p));
+    }
+    return map;
+  }
+
   function findOwnedRecord(member, series, poseStr) {
     return db.photos.find(
       (p) =>
@@ -83,11 +93,6 @@
         (p.series || '') === series &&
         (p.pose || '') === poseStr
     );
-  }
-
-  function getOwnedCount(member, series, poseStr) {
-    const rec = findOwnedRecord(member, series, poseStr);
-    return rec ? photoCount(rec) : 0;
   }
 
   function updateOwnedCount(member, series, poseStr, delta) {
@@ -165,8 +170,8 @@
     else set.add(value);
   }
 
-  function renderCutRow(member, series, poseLabel, poseValue) {
-    const cnt = getOwnedCount(member, series, poseValue);
+  function renderCutRow(ownedMap, member, series, poseLabel, poseValue) {
+    const cnt = ownedMap.get(`${member}\0${series}\0${poseValue}`) || 0;
     return `
       <div class="lt-cut-row ${cnt > 0 ? 'is-owned' : ''}">
         <span class="lt-cut-pose">${escapeHtml(poseLabel)}</span>
@@ -200,6 +205,71 @@
     const gens = getActiveGenerations();
     const allSeries = getAllSeries();
 
+    const seriesChips = `
+      <button
+        type="button"
+        class="lt-chip ${state.selectedSeries.size === 0 ? 'is-selected' : ''}"
+        data-lt-series-all
+      >全体</button>
+      ${allSeries
+        .map(
+          (s) => `
+            <button
+              type="button"
+              class="lt-chip ${state.selectedSeries.has(s) ? 'is-selected' : ''}"
+              data-lt-series="${escapeHtml(s)}"
+            >${escapeHtml(s)}</button>
+          `
+        )
+        .join('')}
+    `;
+
+    const poseChips = `
+      <button
+        type="button"
+        class="lt-chip ${state.selectedPoses.size === 0 ? 'is-selected' : ''}"
+        data-lt-pose-all
+      >全体</button>
+      ${standardPhotoPoses
+        .map(
+          (p) => `
+            <button
+              type="button"
+              class="lt-chip ${state.selectedPoses.has(p) ? 'is-selected' : ''}"
+              data-lt-pose="${escapeHtml(p)}"
+            >${escapeHtml(p)}</button>
+          `
+        )
+        .join('')}
+    `;
+
+    const memberSidebar = `
+      <button
+        type="button"
+        class="lt-member-btn ${state.selectedMembers.size === 0 ? 'is-selected' : ''}"
+        data-lt-member-all
+      >全員</button>
+      ${gens
+        .map(
+          (g) => `
+            <div class="lt-member-gen">${escapeHtml(g.label)}</div>
+            ${g.names
+              .map(
+                (name) => `
+                  <button
+                    type="button"
+                    class="lt-member-btn ${state.selectedMembers.has(name) ? 'is-selected' : ''}"
+                    data-lt-member="${escapeHtml(name)}"
+                  >${escapeHtml(name)}</button>
+                `
+              )
+              .join('')}
+          `
+        )
+        .join('')}
+    `;
+
+    const ownedMap = buildOwnedMap();
     const activeMemberList = gens.flatMap((g) => g.names);
     const targetMembers = state.selectedMembers.size
       ? activeMemberList.filter((m) => state.selectedMembers.has(m))
@@ -208,49 +278,6 @@
     const targetPoses = state.selectedPoses.size
       ? standardPhotoPoses.filter((p) => state.selectedPoses.has(p))
       : standardPhotoPoses;
-
-    const seriesChips = allSeries
-      .map(
-        (s) => `
-          <button
-            type="button"
-            class="lt-chip ${state.selectedSeries.has(s) ? 'is-selected' : ''}"
-            data-lt-series="${escapeHtml(s)}"
-          >${escapeHtml(s)}</button>
-        `
-      )
-      .join('');
-
-    const poseChips = standardPhotoPoses
-      .map(
-        (p) => `
-          <button
-            type="button"
-            class="lt-chip ${state.selectedPoses.has(p) ? 'is-selected' : ''}"
-            data-lt-pose="${escapeHtml(p)}"
-          >${escapeHtml(p)}</button>
-        `
-      )
-      .join('');
-
-    const memberSidebar = gens
-      .map(
-        (g) => `
-          <div class="lt-member-gen">${escapeHtml(g.label)}</div>
-          ${g.names
-            .map(
-              (name) => `
-                <button
-                  type="button"
-                  class="lt-member-btn ${state.selectedMembers.has(name) ? 'is-selected' : ''}"
-                  data-lt-member="${escapeHtml(name)}"
-                >${escapeHtml(name)}</button>
-              `
-            )
-            .join('')}
-        `
-      )
-      .join('');
 
     const cards = [];
     for (const member of targetMembers) {
@@ -270,8 +297,10 @@
               const rows = targetPoses
                 .map((pose) => {
                   const pKey = poseKey(pose, label);
-                  if (getOwnedCount(member, series, pKey) > 0) ownedAny = true;
-                  return renderCutRow(member, series, pose, pKey);
+                  if ((ownedMap.get(`${member}\0${series}\0${pKey}`) || 0) > 0) {
+                    ownedAny = true;
+                  }
+                  return renderCutRow(ownedMap, member, series, pose, pKey);
                 })
                 .join('');
               return `
@@ -285,8 +314,10 @@
         } else {
           cutsHtml = targetPoses
             .map((pose) => {
-              if (getOwnedCount(member, series, pose) > 0) ownedAny = true;
-              return renderCutRow(member, series, pose, pose);
+              if ((ownedMap.get(`${member}\0${series}\0${pose}`) || 0) > 0) {
+                ownedAny = true;
+              }
+              return renderCutRow(ownedMap, member, series, pose, pose);
             })
             .join('');
         }
@@ -327,7 +358,7 @@
       <div class="live-trade-filters">
         <div class="live-trade-filter-row">
           <span class="live-trade-filter-label">種類</span>
-          <div class="live-trade-chips">${seriesChips || '<span class="lt-badge">未登録</span>'}</div>
+          <div class="live-trade-chips">${seriesChips}</div>
         </div>
         <div class="live-trade-filter-row">
           <span class="live-trade-filter-label">ポーズ</span>
@@ -538,6 +569,21 @@
         renderLiveTrade();
         return;
       }
+      if (btn.hasAttribute('data-lt-member-all')) {
+        state.selectedMembers.clear();
+        renderLiveTrade();
+        return;
+      }
+      if (btn.hasAttribute('data-lt-series-all')) {
+        state.selectedSeries.clear();
+        renderLiveTrade();
+        return;
+      }
+      if (btn.hasAttribute('data-lt-pose-all')) {
+        state.selectedPoses.clear();
+        renderLiveTrade();
+        return;
+      }
       if (btn.hasAttribute('data-lt-member')) {
         toggleSet(state.selectedMembers, btn.dataset.ltMember);
         renderLiveTrade();
@@ -606,8 +652,6 @@
         renderLiveTrade();
       }
     });
-
-    renderLiveTrade();
   }
 
   window.initLiveTrade = initLiveTrade;
