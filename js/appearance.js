@@ -8,6 +8,8 @@ function initAppearance() {
   const preview = $('#backgroundPreview');
 
   let editingPage = 'home';
+  let editingOrientation = currentOrientation();
+  let lastAppliedOrientation = currentOrientation();
   let temporaryURL = '';
   let busy = false;
   let generation = 0;
@@ -16,26 +18,42 @@ function initAppearance() {
   let previewImage = null;
   let backgroundImage = null;
 
+  function currentOrientation() {
+    return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait';
+  }
+
   function activePage() {
     return $('#nav [data-page].active')?.dataset.page || 'home';
   }
 
-  function settingsFor(page) {
+  function rawPageSettings(page) {
     return db.appearance?.pages?.[page] || db.appearance || {};
   }
 
+  function settingsFor(page, orientation = currentOrientation()) {
+    const pageData = rawPageSettings(page);
+    if (pageData?.[orientation]?.backgroundId) {
+      return pageData[orientation];
+    }
+    return pageData?.backgroundId ? pageData : {};
+  }
+
   function editingSettings() {
-    return settingsFor(editingPage);
+    return settingsFor(editingPage, editingOrientation);
   }
 
   function storeSettings(settings) {
     const previous = db.appearance;
+    const prevPage = previous?.pages?.[editingPage] || {};
 
     db.appearance = {
       ...previous,
       pages: {
         ...previous?.pages,
-        [editingPage]: settings
+        [editingPage]: {
+          ...prevPage,
+          [editingOrientation]: settings
+        }
       }
     };
 
@@ -135,7 +153,7 @@ function initAppearance() {
       backgroundImage.naturalHeight,
       window.innerWidth,
       window.innerHeight,
-      settingsFor(activePage()).crop
+      settingsFor(activePage(), currentOrientation()).crop
     );
 
     document.body.style.setProperty(
@@ -151,7 +169,9 @@ function initAppearance() {
 
   async function apply() {
     const current = ++generation;
-    const settings = settingsFor(activePage());
+    const orientation = currentOrientation();
+    lastAppliedOrientation = orientation;
+    const settings = settingsFor(activePage(), orientation);
 
     document.body.style.setProperty('--background-shade', '0');
     clearBackground();
@@ -206,11 +226,13 @@ function initAppearance() {
     if (busy) return;
 
     editingPage = activePage();
+    editingOrientation = currentOrientation();
 
     const settings = editingSettings();
+    const dirLabel = editingOrientation === 'landscape' ? '横画面' : '縦画面';
 
     $('#appearanceTitle').textContent =
-      `${labels[editingPage] || 'ホーム'}の背景`;
+      `${labels[editingPage] || 'ホーム'}の背景（${dirLabel}）`;
 
     form.reset();
     releasePreview();
@@ -409,7 +431,12 @@ function initAppearance() {
   };
 
   window.addEventListener('resize', () => {
-    positionBackground();
+    const orientation = currentOrientation();
+    if (orientation !== lastAppliedOrientation) {
+      apply();
+    } else {
+      positionBackground();
+    }
 
     if (modal.classList.contains('open')) {
       updatePreviewCrop();
