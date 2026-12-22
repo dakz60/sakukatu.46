@@ -144,6 +144,17 @@
     return featureName ? `${featureName}｜${pose}` : pose;
   }
 
+  function getAllPoseKeysForSeries(seriesName) {
+    const cfg = getSeriesConfig(seriesName);
+    if (cfg.cuts === 8) {
+      return cfg.features.flatMap((feat, idx) => {
+        const label = feat.trim() || `特徴${idx + 1}`;
+        return standardPhotoPoses.map((pose) => poseKey(pose, label));
+      });
+    }
+    return standardPhotoPoses.slice();
+  }
+
   function buildOwnedMap() {
     const map = new Map();
     for (const p of db.photos) {
@@ -216,15 +227,7 @@
   }
 
   function addCompForCard(member, series) {
-    const cfg = getSeriesConfig(series);
-    const poseValues =
-      cfg.cuts === 8
-        ? cfg.features.flatMap((feat, idx) => {
-            const label = feat.trim() || `特徴${idx + 1}`;
-            return standardPhotoPoses.map((pose) => poseKey(pose, label));
-          })
-        : standardPhotoPoses.slice();
-
+    const poseValues = getAllPoseKeysForSeries(series);
     let added = 0;
     for (const poseStr of poseValues) {
       let rec = findOwnedRecord(member, series, poseStr);
@@ -283,7 +286,7 @@
   function addWantItem(data) {
     state.wantItems.push({
       id: crypto.randomUUID(),
-      type: data.type, // 'preset' | 'free'
+      type: data.type,
       member: data.member || '',
       series: data.series || '',
       poses: Array.isArray(data.poses) ? data.poses : [],
@@ -565,24 +568,124 @@
     `;
   }
 
+  function formatWantPoseTags(seriesName, poses) {
+    const cfg = getSeriesConfig(seriesName);
+    const list = Array.isArray(poses) ? poses : [];
+
+    if (cfg.cuts === 8) {
+      const f0 = cfg.features[0]?.trim() || '特徴1';
+      const f1 = cfg.features[1]?.trim() || '特徴2';
+      const f0All = standardPhotoPoses.map((p) => poseKey(p, f0));
+      const f1All = standardPhotoPoses.map((p) => poseKey(p, f1));
+      const hasF0All = f0All.every((k) => list.includes(k));
+      const hasF1All = f1All.every((k) => list.includes(k));
+
+      if (hasF0All && hasF1All) {
+        return `<span class="lt-pose-tag is-comp">コンプ (8種)</span>`;
+      }
+
+      const tags = [];
+      if (hasF0All) {
+        tags.push(`<span class="lt-pose-tag is-comp">${escapeHtml(f0)}：コンプ</span>`);
+      } else {
+        for (const k of list) {
+          if (k.startsWith(`${f0}｜`)) {
+            tags.push(`<span class="lt-pose-tag">${escapeHtml(k)}</span>`);
+          }
+        }
+      }
+      if (hasF1All) {
+        tags.push(`<span class="lt-pose-tag is-comp">${escapeHtml(f1)}：コンプ</span>`);
+      } else {
+        for (const k of list) {
+          if (k.startsWith(`${f1}｜`)) {
+            tags.push(`<span class="lt-pose-tag">${escapeHtml(k)}</span>`);
+          }
+        }
+      }
+      for (const k of list) {
+        if (!k.startsWith(`${f0}｜`) && !k.startsWith(`${f1}｜`)) {
+          tags.push(`<span class="lt-pose-tag">${escapeHtml(k)}</span>`);
+        }
+      }
+      return tags.join('');
+    }
+
+    if (list.length >= standardPhotoPoses.length) {
+      return `<span class="lt-pose-tag is-comp">コンプ (4種)</span>`;
+    }
+    return list.map((p) => `<span class="lt-pose-tag">${escapeHtml(p)}</span>`).join('');
+  }
+
   function renderWantView() {
     const gens = getActiveGenerations();
     const allMembers = gens.flatMap((g) => g.names);
     const allSeries = getAllSeriesNames();
 
-    const poseChips = standardPhotoPoses
-      .map(
-        (p) => `
-          <button
-            type="button"
-            class="lt-chip ${state.wantDraftPoses.has(p) ? 'is-selected' : ''}"
-            data-lt-want-draft-pose="${escapeHtml(p)}"
-          >${escapeHtml(p)}</button>
-        `
-      )
-      .join('');
+    const draftSeries = state.wantDraftSeries.trim();
+    const draftCfg = draftSeries ? getSeriesConfig(draftSeries) : { cuts: 4, features: ['', ''] };
 
-    // 求データを「衣装」ごとにグループ化
+    let poseSelectorHtml = '';
+    if (draftCfg.cuts === 8) {
+      const f0 = draftCfg.features[0]?.trim() || '特徴1';
+      const f1 = draftCfg.features[1]?.trim() || '特徴2';
+      poseSelectorHtml = [f0, f1]
+        .map((feat) => {
+          const keys = standardPhotoPoses.map((p) => poseKey(p, feat));
+          const allSelected = keys.every((k) => state.wantDraftPoses.has(k));
+          const chips = standardPhotoPoses
+            .map((p) => {
+              const pKey = poseKey(p, feat);
+              return `
+                <button
+                  type="button"
+                  class="lt-chip ${state.wantDraftPoses.has(pKey) ? 'is-selected' : ''}"
+                  data-lt-want-draft-pose="${escapeHtml(pKey)}"
+                >${escapeHtml(p)}</button>
+              `;
+            })
+            .join('');
+          return `
+            <div class="lt-want-form-row">
+              <span class="live-trade-filter-label">${escapeHtml(feat)}</span>
+              <div class="live-trade-chips">
+                <button
+                  type="button"
+                  class="lt-chip ${allSelected ? 'is-selected' : ''}"
+                  data-lt-want-draft-feat-all="${escapeHtml(feat)}"
+                >4種</button>
+                ${chips}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+      poseSelectorHtml += `
+        <div class="lt-want-form-row">
+          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
+        </div>
+      `;
+    } else {
+      const poseChips = standardPhotoPoses
+        .map(
+          (p) => `
+            <button
+              type="button"
+              class="lt-chip ${state.wantDraftPoses.has(p) ? 'is-selected' : ''}"
+              data-lt-want-draft-pose="${escapeHtml(p)}"
+            >${escapeHtml(p)}</button>
+          `
+        )
+        .join('');
+      poseSelectorHtml = `
+        <div class="lt-want-form-row">
+          <span class="live-trade-filter-label">ポーズ</span>
+          <div class="live-trade-chips">${poseChips}</div>
+          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
+        </div>
+      `;
+    }
+
     const seriesGroups = new Map();
     const freeItems = [];
 
@@ -606,27 +709,20 @@
 
       for (const [seriesName, items] of seriesGroups) {
         const rows = items
-          .map((item) => {
-            const isFull = item.poses.length >= standardPhotoPoses.length;
-            const posesHtml = isFull
-              ? `<span class="lt-pose-tag is-comp">コンプ (4種)</span>`
-              : item.poses
-                  .map((p) => `<span class="lt-pose-tag">${escapeHtml(p)}</span>`)
-                  .join('');
-
-            return `
+          .map(
+            (item) => `
               <div class="lt-sketchbook-item-row">
                 <span class="lt-sb-member">${escapeHtml(item.member)}</span>
                 <span class="lt-sb-arrow">→</span>
-                <div class="lt-sb-poses">${posesHtml}</div>
+                <div class="lt-sb-poses">${formatWantPoseTags(seriesName, item.poses)}</div>
                 ${
                   state.editingWant
                     ? `<button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
                     : ''
                 }
               </div>
-            `;
-          })
+            `
+          )
           .join('');
 
         groupsHtml.push(`
@@ -690,11 +786,7 @@
               ${renderSuggestList('ltWantSeriesSuggest', allSeries, state.wantDraftSeries, 'wantSeries')}
             </div>
           </div>
-          <div class="lt-want-form-row">
-            <span class="live-trade-filter-label">ポーズ</span>
-            <div class="live-trade-chips">${poseChips}</div>
-            <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
-          </div>
+          ${poseSelectorHtml}
           <div class="lt-want-form-row">
             <input
               type="text"
@@ -752,10 +844,7 @@
 
   function editSeriesConfig(seriesName) {
     const cfg = getSeriesConfig(seriesName);
-    const cutsInput = prompt(
-      `「${seriesName}」のカット数`,
-      String(cfg.cuts)
-    );
+    const cutsInput = prompt(`「${seriesName}」のカット数`, String(cfg.cuts));
     if (cutsInput === null) return;
     const cuts = Number(cutsInput.trim()) === 8 ? 8 : 4;
 
@@ -875,8 +964,12 @@
       state.wantDraftMember = val;
     });
 
-    bindSuggest('ltWantSeries', 'ltWantSeriesSuggest', allSeries, (val) => {
+    bindSuggest('ltWantSeries', 'ltWantSeriesSuggest', allSeries, (val, picked) => {
       state.wantDraftSeries = val;
+      if (picked) {
+        state.wantDraftPoses.clear();
+        renderLiveTrade();
+      }
     });
 
     const pastSearch = $('#ltPastSearch');
@@ -937,6 +1030,17 @@
         renderLiveTrade();
         return;
       }
+      if (btn.hasAttribute('data-lt-want-draft-feat-all')) {
+        const feat = btn.dataset.ltWantDraftFeatAll;
+        const keys = standardPhotoPoses.map((p) => poseKey(p, feat));
+        const allSelected = keys.every((k) => state.wantDraftPoses.has(k));
+        for (const k of keys) {
+          if (allSelected) state.wantDraftPoses.delete(k);
+          else state.wantDraftPoses.add(k);
+        }
+        renderLiveTrade();
+        return;
+      }
       if (btn.hasAttribute('data-lt-want-draft-pose')) {
         toggleSet(state.wantDraftPoses, btn.dataset.ltWantDraftPose);
         renderLiveTrade();
@@ -945,7 +1049,8 @@
       if (btn.id === 'ltWantAddPreset') {
         const member = state.wantDraftMember.trim();
         const series = state.wantDraftSeries.trim();
-        const poses = standardPhotoPoses.filter((p) => state.wantDraftPoses.has(p));
+        const allKeys = series ? getAllPoseKeysForSeries(series) : standardPhotoPoses;
+        const poses = allKeys.filter((k) => state.wantDraftPoses.has(k));
 
         if (!member && !series) {
           toast('メンバーまたは種類を入力してください');
