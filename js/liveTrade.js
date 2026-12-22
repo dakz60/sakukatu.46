@@ -276,14 +276,19 @@
   function loadWantItems() {
     ensureStore();
     state.wantItems = Array.isArray(db.liveTradeWantItems)
-      ? db.liveTradeWantItems.filter((item) => item && typeof item.text === 'string')
+      ? db.liveTradeWantItems.filter((item) => item && typeof item.id === 'string')
       : [];
   }
 
-  function addWantItem(text) {
-    const clean = text.trim();
-    if (!clean) return;
-    state.wantItems.push({ id: crypto.randomUUID(), text: clean });
+  function addWantItem(data) {
+    state.wantItems.push({
+      id: crypto.randomUUID(),
+      type: data.type, // 'preset' | 'free'
+      member: data.member || '',
+      series: data.series || '',
+      poses: Array.isArray(data.poses) ? data.poses : [],
+      text: data.text || ''
+    });
     saveWantItems();
     renderLiveTrade();
   }
@@ -577,22 +582,86 @@
       )
       .join('');
 
-    const listHtml = state.wantItems.length
-      ? state.wantItems
-          .map(
-            (item) => `
-              <li class="lt-want-item">
-                <span class="lt-want-item-text">${escapeHtml(item.text)}</span>
+    // 求データを「衣装」ごとにグループ化
+    const seriesGroups = new Map();
+    const freeItems = [];
+
+    for (const item of state.wantItems) {
+      if (item.type === 'free' || !item.series) {
+        freeItems.push(item);
+        continue;
+      }
+      if (!seriesGroups.has(item.series)) {
+        seriesGroups.set(item.series, []);
+      }
+      seriesGroups.get(item.series).push(item);
+    }
+
+    let boardHtml = '';
+
+    if (seriesGroups.size === 0 && freeItems.length === 0) {
+      boardHtml = `<div class="lt-sketchbook-empty">「条件を編集」から求を追加してください</div>`;
+    } else {
+      const groupsHtml = [];
+
+      for (const [seriesName, items] of seriesGroups) {
+        const rows = items
+          .map((item) => {
+            const isFull = item.poses.length >= standardPhotoPoses.length;
+            const posesHtml = isFull
+              ? `<span class="lt-pose-tag is-comp">コンプ (4種)</span>`
+              : item.poses
+                  .map((p) => `<span class="lt-pose-tag">${escapeHtml(p)}</span>`)
+                  .join('');
+
+            return `
+              <div class="lt-sketchbook-item-row">
+                <span class="lt-sb-member">${escapeHtml(item.member)}</span>
+                <span class="lt-sb-arrow">→</span>
+                <div class="lt-sb-poses">${posesHtml}</div>
                 ${
                   state.editingWant
-                    ? `<button type="button" class="lt-chip" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
+                    ? `<button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
                     : ''
                 }
-              </li>
-            `
+              </div>
+            `;
+          })
+          .join('');
+
+        groupsHtml.push(`
+          <div class="lt-sketchbook-group">
+            <div class="lt-sketchbook-group-header">【${escapeHtml(seriesName)}】</div>
+            <div class="lt-sketchbook-group-body">${rows}</div>
+          </div>
+        `);
+      }
+
+      if (freeItems.length) {
+        const freeRows = freeItems
+          .map(
+            (item) => `
+            <div class="lt-sketchbook-item-row is-free">
+              <span class="lt-sb-free-text">${escapeHtml(item.text)}</span>
+              ${
+                state.editingWant
+                  ? `<button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
+                  : ''
+              }
+            </div>
+          `
           )
-          .join('')
-      : `<div class="lt-sketchbook-empty">「条件を編集」から求を追加してください</div>`;
+          .join('');
+
+        groupsHtml.push(`
+          <div class="lt-sketchbook-group is-free-group">
+            <div class="lt-sketchbook-group-body">${freeRows}</div>
+          </div>
+        `);
+      }
+
+      boardHtml = groupsHtml.join('');
+    }
 
     const editorHtml = state.editingWant
       ? `
@@ -654,7 +723,7 @@
             data-lt-toggle-want-edit
           >${state.editingWant ? '閉じる' : '条件を編集'}</button>
         </div>
-        <ul class="lt-want-list">${listHtml}</ul>
+        <div class="lt-sketchbook-content">${boardHtml}</div>
       </section>
       ${editorHtml}
     `;
@@ -874,23 +943,32 @@
         return;
       }
       if (btn.id === 'ltWantAddPreset') {
-        const posesText = standardPhotoPoses
-          .filter((p) => state.wantDraftPoses.has(p))
-          .join('・');
-        const parts = [state.wantDraftMember.trim(), state.wantDraftSeries.trim(), posesText].filter(Boolean);
-        if (!parts.length) {
-          toast('メンバー・種類・ポーズのいずれかを選んでください');
+        const member = state.wantDraftMember.trim();
+        const series = state.wantDraftSeries.trim();
+        const poses = standardPhotoPoses.filter((p) => state.wantDraftPoses.has(p));
+
+        if (!member && !series) {
+          toast('メンバーまたは種類を入力してください');
           return;
         }
+
         state.wantDraftPoses.clear();
-        addWantItem(parts.join(' / '));
+        addWantItem({
+          type: 'preset',
+          member,
+          series,
+          poses
+        });
         return;
       }
       if (btn.id === 'ltWantAddFree') {
         if (!state.wantDraftFree.trim()) return;
-        const text = state.wantDraftFree;
+        const text = state.wantDraftFree.trim();
         state.wantDraftFree = '';
-        addWantItem(text);
+        addWantItem({
+          type: 'free',
+          text
+        });
         return;
       }
       if (btn.hasAttribute('data-lt-want-remove')) {
