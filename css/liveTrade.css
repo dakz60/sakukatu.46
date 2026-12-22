@@ -139,6 +139,16 @@
   font-weight: 700;
 }
 
+.lt-del-btn {
+  border-color: rgb(255 255 255 / 0.3);
+  opacity: 0.7;
+}
+
+.lt-del-btn:hover {
+  opacity: 1;
+  border-color: #f2a4c5;
+}
+
 #ltPastSearch,
 .lt-input {
   font: inherit;
@@ -392,73 +402,152 @@
   cursor: default;
 }
 
+/* 求を見せる（スケッチブック） */
 .lt-sketchbook {
-  padding: 20px;
+  padding: 16px;
   border: 2px solid var(--lt-accent);
   border-radius: 10px;
   background: rgb(10 8 12 / 0.25);
   backdrop-filter: blur(4px);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .lt-sketchbook.is-fullscreen {
   min-height: calc(100dvh - 180px);
-  justify-content: center;
-  padding: 28px;
+  padding: 20px;
 }
 
 .lt-sketchbook-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   color: var(--lt-accent);
+  border-bottom: 1px solid var(--lt-line);
+  padding-bottom: 8px;
 }
 
 .lt-sketchbook.is-fullscreen .lt-sketchbook-head > span {
-  font-size: 28px;
+  font-size: 24px;
 }
 
-.lt-want-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.lt-sketchbook-content {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 
-.lt-want-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--lt-line);
+/* 衣装グループ */
+.lt-sketchbook-group {
+  border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 8px;
+  background: rgb(255 255 255 / 0.02);
+  overflow: hidden;
 }
 
-.lt-sketchbook.is-fullscreen .lt-want-item {
-  border-color: var(--lt-accent);
-  padding: 14px 18px;
-}
-
-.lt-want-item-text {
-  font-size: 18px;
+.lt-sketchbook-group-header {
+  background: rgb(255 255 255 / 0.05);
+  padding: 6px 12px;
+  font-size: 13px;
   font-weight: 700;
-  line-height: 1.4;
+  color: var(--lt-accent);
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
 }
 
-.lt-sketchbook.is-fullscreen .lt-want-item-text {
-  font-size: clamp(20px, 3.6vw, 30px);
+.lt-sketchbook.is-fullscreen .lt-sketchbook-group-header {
+  font-size: 16px;
+  padding: 8px 14px;
+}
+
+.lt-sketchbook-group-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.lt-sketchbook-item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.lt-sketchbook-item-row:last-child {
+  border-bottom: 0;
+}
+
+.lt-sb-member {
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 68px;
+  flex-shrink: 0;
+}
+
+.lt-sketchbook.is-fullscreen .lt-sb-member {
+  font-size: 18px;
+  min-width: 86px;
+}
+
+.lt-sb-arrow {
+  opacity: 0.5;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.lt-sb-poses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  flex-grow: 1;
+}
+
+.lt-pose-tag {
+  border: 1px solid var(--lt-line);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.lt-sketchbook.is-fullscreen .lt-pose-tag {
+  font-size: 14px;
+  padding: 3px 8px;
+}
+
+.lt-pose-tag.is-comp {
+  border-color: var(--lt-accent);
+  background: rgb(242 164 197 / 0.15);
+  color: var(--lt-accent);
+}
+
+/* 自由入力行 */
+.lt-sketchbook-item-row.is-free {
+  background: rgb(255 255 255 / 0.03);
+  border: 1px dashed rgb(255 255 255 / 0.2);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 4px;
+}
+
+.lt-sb-free-text {
+  font-size: 13px;
+  opacity: 0.9;
+  flex-grow: 1;
+}
+
+.lt-sketchbook.is-fullscreen .lt-sb-free-text {
+  font-size: 16px;
 }
 
 .lt-sketchbook-empty {
   opacity: 0.8;
-  font-size: 15px;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
 }
 
 .lt-want-editor {
