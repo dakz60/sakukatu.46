@@ -632,3 +632,15 @@
   outline: 2px solid var(--catalog-accent, #f2a4c5);
   outline-offset: 2px;
 }
+
+@media (orientation: portrait) {
+  body.has-custom-background::before {
+    background-image: url('../img/bg-portrait.jpg');
+  }
+}
+
+@media (orientation: landscape) {
+  body.has-custom-background::before {
+    background-image: url('../img/bg-landscape.jpg');
+  }
+}
