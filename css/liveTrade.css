@@ -598,3 +598,46 @@
     padding: 5px 9px;
   }
 }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .lt-sketchbook.is-fullscreen {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sketchbook-head {
+    padding-bottom: 4px;
+    font-size: 14px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sketchbook-content {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sketchbook-group-header {
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sketchbook-item-row {
+    padding: 4px 8px;
+    gap: 4px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sb-member {
+    min-width: 58px;
+    font-size: 12px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-pose-tag {
+    font-size: 11px;
+    padding: 1px 5px;
+  }
+
+  .lt-sketchbook.is-fullscreen .lt-sketchbook-group.is-free-group {
+    grid-column: 1 / -1;
+  }
+}
