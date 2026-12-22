@@ -121,8 +121,12 @@ function imageInUse(id) {
 
     db.appearance?.backgroundId,
 
-    ...Object.values(db.appearance?.pages || {}).map(
-      (item) => item?.backgroundId
+    ...Object.values(db.appearance?.pages || {}).flatMap(
+      (item) => [
+        item?.backgroundId,
+        item?.portrait?.backgroundId,
+        item?.landscape?.backgroundId
+      ]
     ),
 
     ...Object.values(db.photoSeriesIcons || {}).flatMap(
