@@ -6,7 +6,7 @@
   --lt-hover: rgb(255 255 255 / 0.12);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
   color: inherit;
   font: inherit;
   text-shadow: inherit;
@@ -15,7 +15,7 @@
 .live-trade-mode-switch {
   display: flex;
   justify-content: flex-end;
-  gap: 16px;
+  gap: 14px;
   border-bottom: 1px solid var(--lt-line);
 }
 
@@ -28,8 +28,8 @@
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
   background: transparent;
-  padding: 10px 4px;
-  font-size: 14px;
+  padding: 8px 4px;
+  font-size: 13px;
   transition: transform 0.06s ease, background 0.1s ease;
 }
 
@@ -48,7 +48,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--lt-line);
   border-radius: 8px;
   background: var(--lt-scrim);
@@ -58,7 +58,7 @@
 .live-trade-filter-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -72,7 +72,7 @@
 }
 
 .live-trade-filter-label {
-  flex: 0 0 64px;
+  flex: 0 0 60px;
   font-size: 12px;
   opacity: 0.9;
 }
@@ -80,7 +80,7 @@
 .live-trade-chips {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .lt-chip {
@@ -92,8 +92,8 @@
   border: 1px solid var(--lt-line);
   border-radius: 6px;
   background: transparent;
-  padding: 6px 10px;
-  font-size: 13px;
+  padding: 5px 9px;
+  font-size: 12px;
   transition: transform 0.06s ease, background 0.1s ease, border-color 0.1s ease;
 }
 
@@ -123,7 +123,7 @@
   border: 1px solid var(--lt-line);
   border-radius: 5px;
   background: transparent;
-  padding: 3px 7px;
+  padding: 2px 6px;
   font-size: 11px;
   transition: transform 0.06s ease, background 0.1s ease;
 }
@@ -159,12 +159,12 @@
   background: rgb(10 8 12 / 0.22);
   padding: 6px 10px;
   font-size: 13px;
-  min-width: 180px;
+  min-width: 170px;
 }
 
 .lt-input-free {
   width: 100%;
-  flex: 1 1 240px;
+  flex: 1 1 220px;
 }
 
 /* 自前ドロップダウン候補 */
@@ -173,7 +173,7 @@
 }
 
 .lt-suggest-grow {
-  flex: 1 1 240px;
+  flex: 1 1 220px;
 }
 
 .lt-suggest-menu {
@@ -223,17 +223,17 @@
 
 .live-trade-board {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 14px;
   align-items: start;
 }
 
 .live-trade-members {
   position: sticky;
   top: 12px;
-  max-height: calc(100dvh - 180px);
+  max-height: calc(100dvh - 160px);
   overflow-y: auto;
-  padding: 8px;
+  padding: 6px;
   border: 1px solid var(--lt-line);
   border-radius: 8px;
   background: var(--lt-scrim);
@@ -241,7 +241,7 @@
 }
 
 .lt-member-gen {
-  margin: 12px 0 4px;
+  margin: 10px 0 4px;
   font-size: 11px;
   color: var(--lt-accent);
   opacity: 0.95;
@@ -258,7 +258,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  padding: 7px 8px;
+  padding: 6px 8px;
   font-size: 13px;
   transition: transform 0.06s ease, background 0.1s ease;
 }
@@ -282,11 +282,11 @@
 .live-trade-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 
 .lt-card {
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--lt-line);
   border-radius: 8px;
   background: var(--lt-scrim);
@@ -323,17 +323,17 @@
 }
 
 .lt-cut-list {
-  margin-top: 8px;
+  margin-top: 6px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .lt-feature-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 6px 0 2px;
+  margin: 4px 0 2px;
 }
 
 .lt-feature-title {
@@ -346,7 +346,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 3px 0;
+  padding: 2px 0;
   border-bottom: 1px solid rgb(255 255 255 / 0.16);
 }
 
@@ -374,8 +374,8 @@
 }
 
 .lt-counter-btn {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   font: inherit;
   color: inherit;
@@ -402,64 +402,63 @@
   cursor: default;
 }
 
-/* 求を見せる（スケッチブック） */
+/* 求を見せる（スケッチブック・省スペース版） */
 .lt-sketchbook {
-  padding: 16px;
+  padding: 10px 12px;
   border: 2px solid var(--lt-accent);
   border-radius: 10px;
   background: rgb(10 8 12 / 0.25);
   backdrop-filter: blur(4px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .lt-sketchbook.is-fullscreen {
-  min-height: calc(100dvh - 180px);
-  padding: 20px;
+  padding: 12px;
 }
 
 .lt-sketchbook-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--lt-accent);
   border-bottom: 1px solid var(--lt-line);
-  padding-bottom: 8px;
+  padding-bottom: 5px;
 }
 
 .lt-sketchbook.is-fullscreen .lt-sketchbook-head > span {
-  font-size: 24px;
+  font-size: 17px;
 }
 
 .lt-sketchbook-content {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
 }
 
 /* 衣装グループ */
 .lt-sketchbook-group {
-  border: 1px solid rgb(255 255 255 / 0.12);
-  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 6px;
   background: rgb(255 255 255 / 0.02);
   overflow: hidden;
 }
 
 .lt-sketchbook-group-header {
   background: rgb(255 255 255 / 0.05);
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: 4px 10px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--lt-accent);
   border-bottom: 1px solid rgb(255 255 255 / 0.1);
 }
 
 .lt-sketchbook.is-fullscreen .lt-sketchbook-group-header {
-  font-size: 16px;
-  padding: 8px 14px;
+  font-size: 13px;
+  padding: 4px 10px;
 }
 
 .lt-sketchbook-group-body {
@@ -470,9 +469,9 @@
 .lt-sketchbook-item-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+  gap: 6px;
+  padding: 5px 10px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.06);
 }
 
 .lt-sketchbook-item-row:last-child {
@@ -480,20 +479,20 @@
 }
 
 .lt-sb-member {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
-  min-width: 68px;
+  min-width: 64px;
   flex-shrink: 0;
 }
 
 .lt-sketchbook.is-fullscreen .lt-sb-member {
-  font-size: 18px;
-  min-width: 86px;
+  font-size: 14px;
+  min-width: 72px;
 }
 
 .lt-sb-arrow {
   opacity: 0.5;
-  font-size: 12px;
+  font-size: 11px;
   flex-shrink: 0;
 }
 
@@ -507,15 +506,15 @@
 .lt-pose-tag {
   border: 1px solid var(--lt-line);
   border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 12px;
+  padding: 1px 6px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .lt-sketchbook.is-fullscreen .lt-pose-tag {
-  font-size: 14px;
-  padding: 3px 8px;
+  font-size: 12px;
+  padding: 1px 6px;
 }
 
 .lt-pose-tag.is-comp {
@@ -529,32 +528,31 @@
   background: rgb(255 255 255 / 0.03);
   border: 1px dashed rgb(255 255 255 / 0.2);
   border-radius: 6px;
-  padding: 8px 12px;
-  margin-top: 4px;
+  padding: 5px 10px;
 }
 
 .lt-sb-free-text {
-  font-size: 13px;
+  font-size: 12px;
   opacity: 0.9;
   flex-grow: 1;
 }
 
 .lt-sketchbook.is-fullscreen .lt-sb-free-text {
-  font-size: 16px;
+  font-size: 13px;
 }
 
 .lt-sketchbook-empty {
   opacity: 0.8;
-  font-size: 14px;
+  font-size: 13px;
   text-align: center;
-  padding: 20px;
+  padding: 14px;
 }
 
 .lt-want-editor {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 10px;
   border: 1px solid var(--lt-line);
   border-radius: 8px;
   background: var(--lt-scrim);
@@ -564,21 +562,21 @@
 .lt-want-form-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
 }
 
 .lt-want-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  margin-top: 2px;
 }
 
 @media (max-width: 720px) {
   .live-trade-board {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 10px;
   }
 
   .live-trade-members {
@@ -587,7 +585,7 @@
     gap: 6px;
     overflow-x: auto;
     max-height: none;
-    padding: 8px;
+    padding: 6px;
   }
 
   .lt-member-gen {
@@ -597,6 +595,6 @@
   .lt-member-btn {
     width: auto;
     white-space: nowrap;
-    padding: 6px 10px;
+    padding: 5px 9px;
   }
 }
