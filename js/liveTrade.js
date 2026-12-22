@@ -6,6 +6,8 @@
   const state = {
     mode: 'lineup',
     editingWant: false,
+    editingWantId: null,
+    editingWantType: null,
     pastQuery: '',
     selectedMembers: new Set(),
     selectedSeries: new Set(),
@@ -283,6 +285,39 @@
       : [];
   }
 
+  function resetWantEdit() {
+    state.editingWantId = null;
+    state.editingWantType = null;
+    state.wantDraftMember = '';
+    state.wantDraftSeries = '';
+    state.wantDraftPoses.clear();
+    state.wantDraftFree = '';
+  }
+
+  function startWantEdit(id) {
+    const item = state.wantItems.find((w) => w.id === id);
+    if (!item) return;
+
+    state.editingWant = true;
+    state.editingWantId = item.id;
+
+    if (item.type === 'free' || !item.series) {
+      state.editingWantType = 'free';
+      state.wantDraftFree = item.text || '';
+      state.wantDraftMember = '';
+      state.wantDraftSeries = '';
+      state.wantDraftPoses.clear();
+    } else {
+      state.editingWantType = 'preset';
+      state.wantDraftMember = item.member || '';
+      state.wantDraftSeries = item.series || '';
+      state.wantDraftPoses = new Set(Array.isArray(item.poses) ? item.poses : []);
+      state.wantDraftFree = '';
+    }
+
+    renderLiveTrade();
+  }
+
   function addWantItem(data) {
     state.wantItems.push({
       id: crypto.randomUUID(),
@@ -294,6 +329,23 @@
     });
     saveWantItems();
     renderLiveTrade();
+  }
+
+  function updateWantItem(id, data) {
+    const idx = state.wantItems.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+    state.wantItems[idx] = {
+      ...state.wantItems[idx],
+      type: data.type,
+      member: data.member || '',
+      series: data.series || '',
+      poses: Array.isArray(data.poses) ? data.poses : [],
+      text: data.text || ''
+    };
+    saveWantItems();
+    resetWantEdit();
+    renderLiveTrade();
+    toast('求を更新しました');
   }
 
   function toggleSet(set, value) {
@@ -622,6 +674,9 @@
     const allMembers = gens.flatMap((g) => g.names);
     const allSeries = getAllSeriesNames();
 
+    const isEditingPreset = Boolean(state.editingWantId && state.editingWantType === 'preset');
+    const isEditingFree = Boolean(state.editingWantId && state.editingWantType === 'free');
+
     const draftSeries = state.wantDraftSeries.trim();
     const draftCfg = draftSeries ? getSeriesConfig(draftSeries) : { cuts: 4, features: ['', ''] };
 
@@ -662,7 +717,8 @@
         .join('');
       poseSelectorHtml += `
         <div class="lt-want-form-row">
-          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
+          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">${isEditingPreset ? '更新する' : '＋ 追加'}</button>
+          ${isEditingPreset ? `<button type="button" class="lt-chip" id="ltWantCancelEdit">編集キャンセル</button>` : ''}
         </div>
       `;
     } else {
@@ -681,7 +737,8 @@
         <div class="lt-want-form-row">
           <span class="live-trade-filter-label">ポーズ</span>
           <div class="live-trade-chips">${poseChips}</div>
-          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">＋ 追加</button>
+          <button type="button" class="lt-chip is-selected" id="ltWantAddPreset">${isEditingPreset ? '更新する' : '＋ 追加'}</button>
+          ${isEditingPreset ? `<button type="button" class="lt-chip" id="ltWantCancelEdit">編集キャンセル</button>` : ''}
         </div>
       `;
     }
@@ -711,13 +768,14 @@
         const rows = items
           .map(
             (item) => `
-              <div class="lt-sketchbook-item-row">
+              <div class="lt-sketchbook-item-row ${state.editingWantId === item.id ? 'is-editing' : ''}">
                 <span class="lt-sb-member">${escapeHtml(item.member)}</span>
                 <span class="lt-sb-arrow">→</span>
                 <div class="lt-sb-poses">${formatWantPoseTags(seriesName, item.poses)}</div>
                 ${
                   state.editingWant
-                    ? `<button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
+                    ? `<button type="button" class="lt-mini-btn" data-lt-want-edit="${escapeHtml(item.id)}">編集</button>
+                       <button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
                     : ''
                 }
               </div>
@@ -737,11 +795,12 @@
         const freeRows = freeItems
           .map(
             (item) => `
-            <div class="lt-sketchbook-item-row is-free">
+            <div class="lt-sketchbook-item-row is-free ${state.editingWantId === item.id ? 'is-editing' : ''}">
               <span class="lt-sb-free-text">${escapeHtml(item.text)}</span>
               ${
                 state.editingWant
-                  ? `<button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
+                  ? `<button type="button" class="lt-mini-btn" data-lt-want-edit="${escapeHtml(item.id)}">編集</button>
+                     <button type="button" class="lt-mini-btn lt-del-btn" data-lt-want-remove="${escapeHtml(item.id)}">削除</button>`
                   : ''
               }
             </div>
@@ -795,7 +854,8 @@
               placeholder="自由入力（例：同種優先／コンプ目的／その他）"
               value="${escapeHtml(state.wantDraftFree)}"
             >
-            <button type="button" class="lt-chip is-selected" id="ltWantAddFree">＋ 自由入力を追加</button>
+            <button type="button" class="lt-chip is-selected" id="ltWantAddFree">${isEditingFree ? '自由入力を更新' : '＋ 自由入力を追加'}</button>
+            ${isEditingFree ? `<button type="button" class="lt-chip" id="ltWantCancelEdit">編集キャンセル</button>` : ''}
           </div>
           <div class="lt-want-actions">
             <button type="button" class="lt-chip" id="ltWantClear">すべて削除</button>
@@ -1027,6 +1087,16 @@
       }
       if (btn.hasAttribute('data-lt-toggle-want-edit')) {
         state.editingWant = !state.editingWant;
+        if (!state.editingWant) resetWantEdit();
+        renderLiveTrade();
+        return;
+      }
+      if (btn.hasAttribute('data-lt-want-edit')) {
+        startWantEdit(btn.dataset.ltWantEdit);
+        return;
+      }
+      if (btn.id === 'ltWantCancelEdit') {
+        resetWantEdit();
         renderLiveTrade();
         return;
       }
@@ -1057,33 +1127,53 @@
           return;
         }
 
-        state.wantDraftPoses.clear();
-        addWantItem({
-          type: 'preset',
-          member,
-          series,
-          poses
-        });
+        if (state.editingWantId && state.editingWantType === 'preset') {
+          updateWantItem(state.editingWantId, {
+            type: 'preset',
+            member,
+            series,
+            poses
+          });
+        } else {
+          state.wantDraftPoses.clear();
+          addWantItem({
+            type: 'preset',
+            member,
+            series,
+            poses
+          });
+        }
         return;
       }
       if (btn.id === 'ltWantAddFree') {
         if (!state.wantDraftFree.trim()) return;
         const text = state.wantDraftFree.trim();
-        state.wantDraftFree = '';
-        addWantItem({
-          type: 'free',
-          text
-        });
+
+        if (state.editingWantId && state.editingWantType === 'free') {
+          updateWantItem(state.editingWantId, {
+            type: 'free',
+            text
+          });
+        } else {
+          state.wantDraftFree = '';
+          addWantItem({
+            type: 'free',
+            text
+          });
+        }
         return;
       }
       if (btn.hasAttribute('data-lt-want-remove')) {
-        state.wantItems = state.wantItems.filter((item) => item.id !== btn.dataset.ltWantRemove);
+        const targetId = btn.dataset.ltWantRemove;
+        state.wantItems = state.wantItems.filter((item) => item.id !== targetId);
+        if (state.editingWantId === targetId) resetWantEdit();
         saveWantItems();
         renderLiveTrade();
         return;
       }
       if (btn.id === 'ltWantClear') {
         state.wantItems = [];
+        resetWantEdit();
         saveWantItems();
         renderLiveTrade();
         return;
