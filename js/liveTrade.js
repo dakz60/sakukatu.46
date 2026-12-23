@@ -497,12 +497,18 @@
       ? visibleSeries.filter((s) => state.selectedSeries.has(s))
       : visibleSeries;
 
-    const latestMap = getLatestMap();
+    const catalogSeriesSet = new Set();
+    for (const m of activeMemberList) {
+      for (const s of photoCatalogSource[m] || []) {
+        catalogSeriesSet.add(s);
+      }
+    }
+
     const cards = [];
     for (const member of targetMembers) {
       const catalogSet = new Set(photoCatalogSource[member] || []);
       for (const series of targetSeries) {
-        if (hasPastQuery && !latestMap.has(series) && !catalogSet.has(series)) {
+        if (catalogSeriesSet.has(series) && !catalogSet.has(series)) {
           continue;
         }
         const cfg = getSeriesConfig(series);
