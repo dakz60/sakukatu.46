@@ -9,6 +9,7 @@
     editingWantId: null,
     editingWantType: null,
     pastQuery: '',
+    statusFilter: 'all',
     selectedMembers: new Set(),
     selectedSeries: new Set(),
     selectedPoses: new Set(),
@@ -167,10 +168,10 @@
     return map;
   }
 
-  function findOwnedRecord(member, series, poseStr) {
+  function findRecord(inventory, member, series, poseStr) {
     return db.photos.find(
       (p) =>
-        p.inventory === 'collection' &&
+        p.inventory === inventory &&
         (p.member || '') === member &&
         (p.series || '') === series &&
         (p.pose || '') === poseStr
@@ -182,7 +183,7 @@
     const series = btn.dataset.series;
     const poseStr = btn.dataset.pose;
 
-    let rec = findOwnedRecord(member, series, poseStr);
+    let rec = findRecord('collection', member, series, poseStr);
     if (!rec) {
       if (delta <= 0) return;
       rec = {
@@ -213,6 +214,11 @@
       return;
     }
 
+    if (state.statusFilter !== 'all') {
+      renderLiveTrade();
+      return;
+    }
+
     const row = btn.closest('.lt-cut-row');
     if (row) {
       row.classList.toggle('is-owned', next > 0);
@@ -232,7 +238,7 @@
     const poseValues = getAllPoseKeysForSeries(series);
     let added = 0;
     for (const poseStr of poseValues) {
-      let rec = findOwnedRecord(member, series, poseStr);
+      let rec = findRecord('collection', member, series, poseStr);
       if (!rec) {
         rec = {
           id: crypto.randomUUID(),
@@ -263,6 +269,51 @@
       save();
       renderLiveTrade();
       toast(`${member}「${series}」をコンプ登録しました`);
+    } catch {
+      toast('保存できませんでした');
+    }
+  }
+
+  function syncDuplicatesToOffer(member, series) {
+    const ownedMap = buildOwnedMap();
+    const poseValues = getAllPoseKeysForSeries(series);
+    let synced = 0;
+
+    for (const poseStr of poseValues) {
+      const owned = ownedMap.get(`${member}||${series}||${poseStr}`) || 0;
+      const surplus = Math.max(0, owned - 1);
+      if (surplus <= 0) continue;
+
+      let offerRec = findRecord('offer', member, series, poseStr);
+      if (!offerRec) {
+        offerRec = {
+          id: crypto.randomUUID(),
+          inventory: 'offer',
+          member,
+          series,
+          pose: poseStr,
+          category: /封入$/.test(series) ? 'CD封入' : '公式ランダム',
+          count: surplus,
+          status: '提供',
+          favorite: false
+        };
+        db.photos.push(offerRec);
+        synced++;
+      } else if (photoCount(offerRec) !== surplus) {
+        offerRec.count = surplus;
+        offerRec.status = '提供';
+        synced++;
+      }
+    }
+
+    if (synced === 0) {
+      toast('提供に反映するダブりはありません（反映済み含む）');
+      return;
+    }
+
+    try {
+      save();
+      toast(`${member}「${series}」のダブりを${synced}カット提供に反映しました`);
     } catch {
       toast('保存できませんでした');
     }
@@ -457,6 +508,23 @@
         .join('')}
     `;
 
+    const statusChips = [
+      ['all', 'すべて'],
+      ['missing', '未所持のみ'],
+      ['semi', 'あと1枚'],
+      ['dup', 'ダブりあり']
+    ]
+      .map(
+        ([val, label]) => `
+          <button
+            type="button"
+            class="lt-chip ${state.statusFilter === val ? 'is-selected' : ''}"
+            data-lt-status="${val}"
+          >${label}</button>
+        `
+      )
+      .join('');
+
     const memberSidebar = `
       <button
         type="button"
@@ -511,6 +579,21 @@
         if (catalogSeriesSet.has(series) && !catalogSet.has(series)) {
           continue;
         }
+
+        const allPoseKeys = getAllPoseKeysForSeries(series);
+        const ownedTypes = allPoseKeys.filter(
+          (pk) => (ownedMap.get(`${member}||${series}||${pk}`) || 0) > 0
+        ).length;
+        const hasDup = allPoseKeys.some(
+          (pk) => (ownedMap.get(`${member}||${series}||${pk}`) || 0) >= 2
+        );
+        const isSemi = ownedTypes > 0 && ownedTypes === allPoseKeys.length - 1;
+        const isMissing = ownedTypes === 0;
+
+        if (state.statusFilter === 'missing' && !isMissing) continue;
+        if (state.statusFilter === 'semi' && !isSemi) continue;
+        if (state.statusFilter === 'dup' && !hasDup) continue;
+
         const cfg = getSeriesConfig(series);
         let ownedAny = false;
         let cutsHtml = '';
@@ -562,6 +645,17 @@
                 <div class="lt-card-series">${escapeHtml(series)}</div>
               </div>
               <div class="lt-card-actions">
+                ${
+                  hasDup
+                    ? `<button
+                        type="button"
+                        class="lt-mini-btn"
+                        data-lt-offer-member="${escapeHtml(member)}"
+                        data-lt-offer-series="${escapeHtml(series)}"
+                        title="2枚以上あるダブり分を提供リストへ反映"
+                      >提供へ</button>`
+                    : ''
+                }
                 <button
                   type="button"
                   class="lt-mini-btn lt-comp-btn"
@@ -608,6 +702,10 @@
         <div class="live-trade-filter-row">
           <span class="live-trade-filter-label">種類</span>
           <div class="live-trade-chips">${seriesChips}</div>
+        </div>
+        <div class="live-trade-filter-row">
+          <span class="live-trade-filter-label">状況</span>
+          <div class="live-trade-chips">${statusChips}</div>
         </div>
         <div class="live-trade-filter-row">
           <span class="live-trade-filter-label">ポーズ</span>
@@ -1190,6 +1288,11 @@
         renderLiveTrade();
         return;
       }
+      if (btn.hasAttribute('data-lt-status')) {
+        state.statusFilter = btn.dataset.ltStatus;
+        renderLiveTrade();
+        return;
+      }
       if (btn.hasAttribute('data-lt-member-all')) {
         state.selectedMembers.clear();
         renderLiveTrade();
@@ -1222,6 +1325,10 @@
       }
       if (btn.hasAttribute('data-lt-delta')) {
         updateOwnedCount(btn, Number(btn.dataset.ltDelta));
+        return;
+      }
+      if (btn.hasAttribute('data-lt-offer-member')) {
+        syncDuplicatesToOffer(btn.dataset.ltOfferMember, btn.dataset.ltOfferSeries);
         return;
       }
       if (btn.hasAttribute('data-lt-comp-member')) {
