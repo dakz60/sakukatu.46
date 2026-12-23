@@ -1786,4 +1786,983 @@ function renderPhotoBrowser() {
           ...new Set(
             memberPhotoSeries(member).flatMap(
               (series) =>
-                series.title.match(/20\d{2}/g)
+                series.title.match(/20\d{2}/g) || []
+            )
+          )
+        ].sort().reverse()
+      : [];
+
+  $('#photoCatalogYearField').hidden =
+    !member || !!entry;
+
+  const yearSelect = $('#photoCatalogYear');
+
+  yearSelect.replaceChildren(
+    ...[
+      ['', 'すべての年'],
+      ...years.map((year) => [year, year]),
+      ['unknown', '年の記載なし']
+    ].map(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      return option;
+    })
+  );
+
+  yearSelect.value = state.year;
+
+  $('#photoCatalogMissingLabel').hidden =
+    !member || !!entry || inventory !== 'collection';
+
+  const statusSelect = $('#photoCatalogStatus');
+
+  if (statusSelect) {
+    statusSelect.value = state.status;
+  }
+
+  $('#photoCustomPoseForm').hidden =
+    !entry || groups.length > 0;
+
+  $('#photoCatalogAdd').hidden =
+    !member || (groups.length > 0 && !group);
+
+  $('#photoCatalogAdd').textContent = group
+    ? '＋ この分類の写真を登録'
+    : entry
+      ? '＋ このシリーズの写真を登録'
+      : '＋ 一覧にない写真を登録';
+
+  const container = $('#photoCatalogContent');
+  container.classList.toggle('pose-grid', !!entry);
+
+  if (!member) {
+    const names = [
+      ...new Set([
+        ...photoMemberOptions().map((item) => item.name),
+        ...Object.keys(photoCatalogSource),
+        ...db.photos.map((item) => item.member).filter(Boolean)
+      ])
+    ];
+
+    const memberOptions = photoMemberOptions();
+
+    const visible = names.filter((name) => {
+      const kana =
+        memberOptions.find(
+          (item) => item.name === name
+        )?.kana || '';
+
+      return (
+        matchesPhotoGeneration(name) &&
+        normalize(`${name} ${kana}`).includes(
+          normalize(state.query)
+        )
+      );
+    });
+
+    const extraNames = new Set(
+      photoExtraGroups.map((item) => item.name)
+    );
+
+    const memberCount = visible.filter(
+      (name) => !extraNames.has(name)
+    ).length;
+
+    const groupCount = visible.filter(
+      (name) => extraNames.has(name)
+    ).length;
+
+    $('#photoCatalogSummary').textContent =
+      `${memberCount}人` +
+      (groupCount ? `・${groupCount}分類` : '');
+
+    container.innerHTML =
+      visible
+        .map((name) => {
+          const count = db.photos
+            .filter(
+              (item) =>
+                item.member === name &&
+                item.inventory === inventory
+            )
+            .reduce(
+              (sum, item) => sum + photoCount(item),
+              0
+            );
+
+          return `
+            <button
+              type="button"
+              class="catalog-member"
+              data-catalog-member="${escapeHtml(name)}"
+            >
+              ${photoMemberThumbnail(name)}
+
+              <span>
+                <strong>${escapeHtml(name)}</strong>
+                <small>
+                  ${memberPhotoSeries(name).length}シリーズ /
+                  ${photoInventoryLabel(inventory)} ${count}枚
+                </small>
+              </span>
+
+              <span aria-hidden="true">›</span>
+            </button>
+          `;
+        })
+        .join('') ||
+      empty('メンバー・分類が見つかりません');
+
+    loadSeriesThumbnails(container);
+    return;
+  }
+
+  if (!entry) {
+    const all = memberPhotoSeries(member);
+
+    const visible = all.filter((item) => {
+      const itemYears =
+        item.title.match(/20\d{2}/g) || [];
+
+      const matchesQuery = normalize(
+        item.title
+      ).includes(normalize(state.query));
+
+      const matchesYear =
+        !state.year ||
+        (
+          state.year === 'unknown'
+            ? !itemYears.length
+            : itemYears.includes(state.year)
+        );
+
+      const matchesStatus =
+        !state.status ||
+        inventory !== 'collection' ||
+        photoSeriesProgress(
+          member,
+          item
+        )[state.status] === true;
+
+      return (
+        matchesQuery &&
+        matchesYear &&
+        matchesStatus
+      );
+    });
+
+    renderPhotoCollectionSummary(
+      member,
+      all,
+      visible.length,
+      inventory
+    );
+
+    container.innerHTML =
+      visible
+        .map((item) => {
+          const records = seriesPhotoRecords(member, item);
+          const poses = photoSeriesPoses(member, item);
+
+          const complete = poses.filter(
+            (pose) => photoPoseCount(records, pose) > 0
+          ).length;
+
+          const rate = poses.length
+            ? (complete / poses.length) * 100
+            : 0;
+
+          const missingPoses = poses.filter(
+            (pose) => photoPoseCount(records, pose) === 0
+          );
+
+          const progressHint = !poses.length
+            ? '種類を登録してください'
+            : complete === poses.length
+              ? 'コンプ'
+              : complete === 0
+                ? '未所持'
+                : missingPoses.length === 1
+                  ? `あと${missingPoses[0]}でコンプ`
+                  : `未所持：${missingPoses.join('・')}`;
+
+          const chips =
+            poses
+              .map(
+                (pose) => `
+                  <span
+                    class="pose-chip ${
+                      photoPoseCount(records, pose) > 0
+                        ? 'is-owned'
+                        : ''
+                    }"
+                  >${escapeHtml(pose)}</span>
+                `
+              )
+              .join('') ||
+            '<span class="pose-chip">種類を登録</span>';
+
+          return `
+            <button
+              type="button"
+              class="catalog-series"
+              data-catalog-series="${escapeHtml(item.id)}"
+            >
+              ${photoSeriesThumbnail(member, item)}
+
+              <span class="catalog-series-main">
+                <strong>${escapeHtml(item.title)}</strong>
+
+                ${
+                  item.duplicate
+                    ? `
+                      <small>
+                        同名項目 ${item.occurrence}（原文の順番）
+                      </small>
+                    `
+                    : ''
+                }
+
+                <small>
+                  ${photoInventoryLabel(inventory)}
+                  ${complete} / ${poses.length}種類
+
+                  ${
+                    inventory === 'collection'
+                      ? `・${Number(rate.toFixed(1))}％`
+                      : ''
+                  }
+                </small>
+
+                ${
+                  inventory === 'collection'
+                    ? `
+                      <small class="photo-series-progress-hint">
+                        ${escapeHtml(progressHint)}
+                      </small>
+                    `
+                    : ''
+                }
+
+                <span class="pose-chips">${chips}</span>
+              </span>
+
+              <span aria-hidden="true">›</span>
+            </button>
+          `;
+        })
+        .join('') ||
+      empty('条件に合うシリーズはありません');
+
+    loadSeriesThumbnails(container);
+    return;
+  }
+
+  if (groups.length && !group) {
+    renderPhotoSeriesGroups(
+      container,
+      member,
+      entry,
+      groups,
+      inventory
+    );
+    return;
+  }
+
+  const records = seriesPhotoRecords(member, entry);
+  const poses = photoVisiblePoses(member, entry);
+
+  const complete = poses.filter(
+    (pose) => photoPoseCount(records, pose) > 0
+  ).length;
+
+  $('#photoCatalogSummary').textContent =
+    `${photoInventoryLabel(inventory)} ${complete} / ${poses.length}種類` +
+    (
+      entry.duplicate
+        ? ' · 同名の別項目とは分けて管理'
+        : ''
+    );
+
+  container.innerHTML =
+    poses
+      .map((pose) => {
+        const items = records.filter(
+          (item) => item.pose === pose
+        );
+
+        const count = photoPoseCount(records, pose);
+
+        const item =
+          items.find((item) => item.imageId) ||
+          items[0];
+
+        const favorite =
+          items.find((item) => item.favorite) ||
+          items[0];
+
+        const key = escapeHtml(pose);
+        const label = escapeHtml(
+          `${member} ${entry.title} ${pose}`
+        );
+
+        const imageContent = item
+          ? `
+            <span
+              data-catalog-image="${escapeHtml(
+                item.imageId || item.id
+              )}"
+            >
+              ${count ? '写真を登録' : '未登録'}
+            </span>
+          `
+          : `
+            <span>
+              ${inventory === 'collection' ? '未所持' : '未登録'}
+            </span>
+          `;
+
+        return `
+          <article
+            class="catalog-pose"
+            data-catalog-pose="${key}"
+          >
+            <button
+              type="button"
+              class="catalog-photo"
+              data-catalog-edit="${key}"
+              aria-label="${label}の画像と登録内容を編集"
+            >${imageContent}</button>
+
+            <div class="catalog-pose-heading">
+              <h4>${key}</h4>
+
+              <button
+                type="button"
+                class="catalog-favorite"
+                data-catalog-favorite="${key}"
+                aria-label="${label}のお気に入り"
+                aria-pressed="${!!favorite?.favorite}"
+              >${favorite?.favorite ? '★' : '☆'}</button>
+
+              <details class="catalog-pose-menu">
+                <summary
+                  aria-label="${label}の管理操作"
+                >︙</summary>
+
+                <div class="catalog-pose-menu-panel">
+                  <button
+                    type="button"
+                    data-catalog-inventory="offer"
+                    data-pose="${key}"
+                  >提供に登録</button>
+
+                  <button
+                    type="button"
+                    data-catalog-inventory="want"
+                    data-pose="${key}"
+                  >希望に登録</button>
+
+                  <hr>
+
+                  <button
+                    type="button"
+                    data-catalog-edit="${key}"
+                  >編集・画像</button>
+
+                  ${
+                    items.length
+                      ? `
+                        <button
+                          type="button"
+                          data-catalog-records="${key}"
+                        >登録内容</button>
+                      `
+                      : ''
+                  }
+
+                  <button
+                    type="button"
+                    data-catalog-rename="${key}"
+                  >種類名を変更</button>
+
+                  <hr>
+
+                  <button
+                    type="button"
+                    class="catalog-menu-remove"
+                    data-catalog-remove="${key}"
+                  >種類を外す</button>
+                </div>
+              </details>
+            </div>
+
+            <div class="catalog-counter">
+              <button
+                type="button"
+                data-catalog-count="${key}"
+                data-delta="-1"
+                aria-label="${label}を1枚減らす"
+                ${count === 0 ? 'disabled' : ''}
+              >−</button>
+
+              <strong>${count}枚</strong>
+
+              <button
+                type="button"
+                data-catalog-count="${key}"
+                data-delta="1"
+                aria-label="${label}を1枚増やす"
+                ${count >= 99999 ? 'disabled' : ''}
+              >＋</button>
+            </div>
+
+            ${
+              items.length > 1
+                ? `<small>${items.length}件の登録を合算</small>`
+                : ''
+            }
+          </article>
+        `;
+      })
+      .join('') ||
+    empty(
+      '下の欄から種類を追加してください。登録済みの写真は「登録済み一覧」に残っています。'
+    );
+
+  $('#photoCustomPoseHint').textContent =
+    '基本の4種類も名前を変更・追加・一覧から削除できます。外した種類は同じ名前で追加すると再表示できます。';
+
+  container
+    .querySelectorAll('[data-catalog-image]')
+    .forEach(async (element) => {
+      try {
+        const url = await getPhotoURL(
+          element.dataset.catalogImage
+        );
+
+        if (url && element.isConnected) {
+          const image = new Image();
+          image.src = url;
+          image.alt =
+            `${member} ${entry.title}の生写真`;
+
+          element.replaceChildren(image);
+        }
+      } catch {
+        if (element.isConnected) {
+          element.textContent =
+            '画像を読み込めませんでした';
+        }
+      }
+    });
+}
+
+function changeCatalogCount(
+  pose,
+  delta,
+  favorite = false
+) {
+  const entry = currentPhotoSeries();
+
+  if (!entry) return;
+
+  const inventory = photoInventory();
+
+  const records = seriesPhotoRecords(
+    photoBrowserState.member,
+    entry,
+    inventory
+  ).filter((item) => item.pose === pose);
+
+  const total = records.reduce(
+    (sum, item) => sum + photoCount(item),
+    0
+  );
+
+  if (
+    !favorite &&
+    (
+      total + delta < 0 ||
+      (delta > 0 && total + delta > 99999)
+    )
+  ) {
+    return;
+  }
+
+  const previous = db.photos.map(
+    (item) => ({ ...item })
+  );
+
+  let item =
+    delta < 0
+      ? records.find((item) => photoCount(item) > 0)
+      : records[0];
+
+  if (!item) {
+    item = {
+      ...photoDefaults(entry, pose, inventory),
+      id: crypto.randomUUID(),
+      count: 0,
+      status: '未所持'
+    };
+
+    db.photos.push(item);
+  }
+
+  if (favorite) {
+    item.favorite = !records.some(
+      (record) => record.favorite
+    );
+
+    item.favoriteAt = item.favorite
+      ? Date.now()
+      : undefined;
+
+    for (const record of records) {
+      if (record !== item) {
+        record.favorite = false;
+        delete record.favoriteAt;
+      }
+    }
+  } else {
+    item.count = photoCount(item) + delta;
+    item.status = item.count ? '所持' : '未所持';
+  }
+
+  try {
+    save();
+  } catch {
+    db.photos = previous;
+
+    toast(
+      '保存できませんでした。空き容量を確認してください'
+    );
+    return;
+  }
+
+  render();
+
+  const attribute = favorite
+    ? 'data-catalog-favorite'
+    : 'data-catalog-count';
+
+  [
+    ...$('#photoCatalogContent').querySelectorAll(
+      `[${attribute}]`
+    )
+  ]
+    .find(
+      (button) =>
+        button.getAttribute(attribute) === pose &&
+        (
+          favorite ||
+          Number(button.dataset.delta) === delta
+        )
+    )
+    ?.focus({ preventScroll: true });
+}
+
+function initPhotoBrowser() {
+  const content = $('#photoCatalogContent');
+
+  if (content.dataset.browserReady) return;
+
+  content.dataset.browserReady = 'true';
+
+  content.addEventListener(
+    'toggle',
+    (event) => {
+      const menu = event.target;
+
+      if (
+        !menu.matches?.('.catalog-pose-menu') ||
+        !menu.open
+      ) {
+        return;
+      }
+
+      closePhotoPoseMenus(menu);
+
+      requestAnimationFrame(() => {
+        if (!menu.open || !menu.isConnected) return;
+
+        const panel = menu.querySelector(
+          '.catalog-pose-menu-panel'
+        );
+
+        menu.classList.remove('opens-up');
+        panel.style.left = '';
+        panel.style.right = '';
+
+        const bounds = panel.getBoundingClientRect();
+
+        if (bounds.left < 8) {
+          panel.style.left = '0';
+          panel.style.right = 'auto';
+        }
+
+        const trigger = menu.getBoundingClientRect();
+
+        if (
+          bounds.bottom > innerHeight - 8 &&
+          trigger.top > bounds.height + 8
+        ) {
+          menu.classList.add('opens-up');
+        }
+      });
+    },
+    true
+  );
+
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('.catalog-pose-menu')) {
+      closePhotoPoseMenus();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      document.querySelector('.catalog-pose-menu[open]')
+    ) {
+      event.preventDefault();
+      closePhotoPoseMenus(null, true);
+    }
+  });
+
+  const statusLabel = $('#photoCatalogMissingLabel');
+  const statusSelect = document.createElement('select');
+
+  statusSelect.id = 'photoCatalogStatus';
+  statusSelect.className = 'filter';
+  statusSelect.setAttribute(
+    'aria-label',
+    'シリーズの所持状況'
+  );
+
+  for (const [value, label] of [
+    ['', 'すべて'],
+    ['missing', '未所持'],
+    ['hasOwned', '所持'],
+    ['semi', 'セミコンプ'],
+    ['complete', 'コンプ']
+  ]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    statusSelect.append(option);
+  }
+
+  statusLabel.replaceChildren(
+    document.createTextNode('所持状況'),
+    statusSelect
+  );
+
+  const browser = content.closest(
+    '.photo-catalog-browser'
+  );
+
+  const saved = $('#savedPhotos');
+
+  saved.querySelector('summary').textContent =
+    '登録済み写真の検索・個別の編集と削除';
+
+  browser.before(saved);
+
+  const search = $('#photoCatalogSearch');
+
+  photoBrowserSearchOptions.splice(
+    0,
+    photoBrowserSearchOptions.length,
+    ...photoMemberOptions()
+  );
+
+  attachMemberAutocomplete(
+    search,
+    photoBrowserSearchOptions
+  );
+
+  const picker = search.closest('.member-picker');
+  picker.style.flex = '1 1 220px';
+  picker.style.maxWidth = '420px';
+  picker.style.minWidth = '0';
+
+  const updateSearch = () => {
+    if (
+      photoBrowserState.query === search.value
+    ) {
+      return;
+    }
+
+    photoBrowserState.query = search.value;
+    renderPhotoBrowser();
+  };
+
+  search.addEventListener('input', updateSearch);
+  search.addEventListener('change', updateSearch);
+
+  const savedSearch = $('[data-search="photos"]');
+
+  attachMemberAutocomplete(
+    savedSearch,
+    photoMemberOptions()
+  );
+
+  savedSearch.placeholder =
+    'メンバー・シリーズ・メモを検索';
+
+  savedSearch.closest('.member-picker').style.minWidth =
+    '0';
+
+  let savedQuery = savedSearch.value;
+
+  savedSearch.addEventListener('input', () => {
+    savedQuery = savedSearch.value;
+  });
+
+  savedSearch.addEventListener('change', () => {
+    if (savedQuery === savedSearch.value) return;
+
+    savedQuery = savedSearch.value;
+    renderSavedPhotos();
+  });
+
+  $('#photoCatalogYear').onchange = (event) => {
+    photoBrowserState.year = event.target.value;
+    renderPhotoBrowser();
+  };
+
+  statusSelect.onchange = (event) => {
+    photoBrowserState.status = event.target.value;
+    renderPhotoBrowser();
+  };
+
+  $('#photoBrowserBack').onclick = () => {
+    if (photoBrowserState.groupId) {
+      photoBrowserState.groupId = '';
+    } else if (
+      photoBrowserState.browseMode === 'series'
+    ) {
+      if (photoBrowserState.member) {
+        photoBrowserState.member = '';
+        photoBrowserState.seriesId = '';
+      } else {
+        photoBrowserState.browseSeriesId = '';
+      }
+    } else if (photoBrowserState.seriesId) {
+      photoBrowserState.seriesId = '';
+    } else {
+      photoBrowserState.member = '';
+    }
+
+    photoBrowserState.query = '';
+    photoBrowserState.year = '';
+
+    renderPhotoBrowser();
+    $('#photoBrowserTitle').focus();
+  };
+
+  $('#photoCatalogAdd').onclick = () => {
+    const entry = currentPhotoSeries();
+
+    document.dispatchEvent(
+      new CustomEvent('photoformrequest', {
+        detail: {
+          defaults: entry
+            ? photoDefaults(
+                entry,
+                photoVisiblePoses(
+                  photoBrowserState.member,
+                  entry
+                )[0] || 'その他'
+              )
+            : {
+                member: photoBrowserState.member,
+                inventory: photoInventory()
+              }
+        }
+      })
+    );
+  };
+
+  $('#photoCustomPoseForm').onsubmit = (event) => {
+    event.preventDefault();
+
+    const entry = currentPhotoSeries();
+    const input = $('#photoCustomPose');
+    const pose = input.value.trim();
+
+    if (!entry || !pose) return;
+
+    if (pose.length > 80) {
+      toast('種類名は1〜80文字で入力してください');
+      return;
+    }
+
+    const poses = photoSeriesPoses(
+      photoBrowserState.member,
+      entry
+    );
+
+    if (poses.includes(pose)) {
+      toast('その種類は登録済みです');
+      return;
+    }
+
+    const hidden = (
+      db.photoCatalogHiddenPoses
+        ?.[photoBrowserState.member]
+        ?.[entry.id] || []
+    ).filter((value) => value !== pose);
+
+    if (
+      storePhotoPoses(
+        [...poses, pose],
+        null,
+        hidden
+      )
+    ) {
+      input.value = '';
+      toast('種類を追加しました');
+    }
+  };
+
+  content.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+
+    if (!button || !content.contains(button)) return;
+
+    const menu = button.closest('.catalog-pose-menu');
+
+    if (menu) {
+      menu.open = false;
+    }
+
+    if (button.hasAttribute('data-browse-series')) {
+      photoBrowserState.browseSeriesId =
+        button.dataset.browseSeries;
+
+      photoBrowserState.member = '';
+      photoBrowserState.seriesId = '';
+      photoBrowserState.groupId = '';
+      photoBrowserState.query = '';
+      photoBrowserState.year = '';
+
+      renderPhotoBrowser();
+      $('#photoBrowserTitle').focus();
+    } else if (
+      button.hasAttribute('data-catalog-group')
+    ) {
+      const groups = photoSeriesGroups(
+        photoBrowserState.member,
+        currentPhotoSeries()
+      );
+
+      if (
+        !groups.some(
+          (group) =>
+            group.id === button.dataset.catalogGroup
+        )
+      ) {
+        return;
+      }
+
+      photoBrowserState.groupId =
+        button.dataset.catalogGroup;
+
+      renderPhotoBrowser();
+      $('#photoBrowserTitle').focus();
+    } else if (
+      button.hasAttribute('data-catalog-member')
+    ) {
+      photoBrowserState.groupId = '';
+      photoBrowserState.member =
+        button.dataset.catalogMember;
+
+      photoBrowserState.seriesId =
+        photoBrowserState.browseMode === 'series'
+          ? photoBrowserState.browseSeriesId
+          : '';
+
+      photoBrowserState.query = '';
+      photoBrowserState.year = '';
+
+      renderPhotoBrowser();
+      $('#photoBrowserTitle').focus();
+    } else if (
+      button.hasAttribute('data-catalog-series')
+    ) {
+      photoBrowserState.groupId = '';
+      photoBrowserState.seriesId =
+        button.dataset.catalogSeries;
+
+      renderPhotoBrowser();
+      $('#photoBrowserTitle').focus();
+    } else if (
+      button.hasAttribute('data-catalog-count')
+    ) {
+      changeCatalogCount(
+        button.dataset.catalogCount,
+        Number(button.dataset.delta)
+      );
+    } else if (
+      button.hasAttribute('data-catalog-favorite')
+    ) {
+      changeCatalogCount(
+        button.dataset.catalogFavorite,
+        0,
+        true
+      );
+    } else if (
+      button.hasAttribute('data-catalog-rename')
+    ) {
+      editPhotoPose(button.dataset.catalogRename);
+    } else if (
+      button.hasAttribute('data-catalog-remove')
+    ) {
+      removePhotoPose(button.dataset.catalogRemove);
+    } else if (
+      button.hasAttribute('data-catalog-edit')
+    ) {
+      requestPhotoForm(
+        currentPhotoSeries(),
+        button.dataset.catalogEdit
+      );
+    } else if (
+      button.hasAttribute('data-catalog-inventory')
+    ) {
+      requestPhotoForm(
+        currentPhotoSeries(),
+        button.dataset.pose,
+        button.dataset.catalogInventory
+      );
+    } else if (
+      button.hasAttribute('data-catalog-records')
+    ) {
+      const entry = currentPhotoSeries();
+
+      if (!entry) return;
+
+      renderSavedPhotos();
+
+      $('#photoMember').value =
+        photoBrowserState.member;
+
+      $('#photoSeries').value = entry.title;
+
+      $('[data-search="photos"]').value =
+        button.dataset.catalogRecords;
+
+      $('#savedPhotos').open = true;
+
+      renderSavedPhotos();
+
+      $('#savedPhotos').scrollIntoView({
+        block: 'start',
+        behavior: 'smooth'
+      });
+    }
+  });
+}
