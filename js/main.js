@@ -14,6 +14,9 @@ $('#nav').addEventListener('click', (event) => {
 
   if (button) {
     go(button.dataset.page, render);
+    if (button.dataset.page === 'members') {
+      renderMemberProfiles();
+    }
   }
 });
 
@@ -22,6 +25,9 @@ document.body.addEventListener('click', (event) => {
 
   if (target) {
     go(target.dataset.go, render);
+    if (target.dataset.go === 'members') {
+      renderMemberProfiles();
+    }
   }
 
   if (event.target.closest('#resetTickets')) {
