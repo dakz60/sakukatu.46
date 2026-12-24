@@ -152,6 +152,50 @@
     `;
   }
 
+  function buildGridHtml() {
+    const q = state.query.trim().toLowerCase();
+    const visible = members.filter((m) => {
+      if (state.generation && getGeneration(m.name) !== state.generation) {
+        return false;
+      }
+      if (!q) return true;
+      return `${m.name} ${m.kana || ''}`.toLowerCase().includes(q);
+    });
+
+    return (
+      visible
+        .map((m) => {
+          const p = getProfile(m.name);
+          const gen = getGeneration(m.name);
+          const bd = /^\d{4}-\d{2}-\d{2}$/.test(m.birthday || '')
+            ? m.birthday.slice(5).replace('-', '/')
+            : '';
+          return `
+            <button type="button" class="catalog-member mp-card" data-mp-select="${escapeHtml(m.name)}">
+              ${memberThumb(m.name)}
+              <span class="mp-card-main">
+                <strong>${escapeHtml(m.name)}</strong>
+                <small>${gen ? `${gen}期生` : ''}${bd ? ` · ${bd}生` : ''}${p.from ? ` · ${escapeHtml(p.from)}` : ''}</small>
+                <span class="mp-card-color">${penlightDots(p)}<small>${escapeHtml(p.color1)} × ${escapeHtml(p.color2)}</small></span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          `;
+        })
+        .join('') || empty('該当するメンバーがいません')
+    );
+  }
+
+  function updateGridOnly() {
+    const grid = $('#mpGrid');
+    if (!grid) {
+      renderMemberProfiles();
+      return;
+    }
+    grid.innerHTML = buildGridHtml();
+    loadSeriesThumbnails(grid);
+  }
+
   function renderDetail(member) {
     const name = member.name;
     const p = getProfile(name);
@@ -248,36 +292,6 @@
       state.selected = '';
     }
 
-    const q = state.query.trim().toLowerCase();
-    const visible = members.filter((m) => {
-      if (state.generation && getGeneration(m.name) !== state.generation) {
-        return false;
-      }
-      if (!q) return true;
-      return `${m.name} ${m.kana || ''}`.toLowerCase().includes(q);
-    });
-
-    const cards = visible
-      .map((m) => {
-        const p = getProfile(m.name);
-        const gen = getGeneration(m.name);
-        const bd = /^\d{4}-\d{2}-\d{2}$/.test(m.birthday || '')
-          ? m.birthday.slice(5).replace('-', '/')
-          : '';
-        return `
-          <button type="button" class="catalog-member mp-card" data-mp-select="${escapeHtml(m.name)}">
-            ${memberThumb(m.name)}
-            <span class="mp-card-main">
-              <strong>${escapeHtml(m.name)}</strong>
-              <small>${gen ? `${gen}期生` : ''}${bd ? ` · ${bd}生` : ''}${p.from ? ` · ${escapeHtml(p.from)}` : ''}</small>
-              <span class="mp-card-color">${penlightDots(p)}<small>${escapeHtml(p.color1)} × ${escapeHtml(p.color2)}</small></span>
-            </span>
-            <span aria-hidden="true">›</span>
-          </button>
-        `;
-      })
-      .join('');
-
     root.innerHTML = `
       <div class="table-tools">
         <input
@@ -294,7 +308,7 @@
           <option value="4" ${state.generation === '4' ? 'selected' : ''}>四期生</option>
         </select>
       </div>
-      <div class="mp-grid">${cards || empty('該当するメンバーがいません')}</div>
+      <div class="mp-grid" id="mpGrid">${buildGridHtml()}</div>
     `;
 
     loadSeriesThumbnails(root);
@@ -321,20 +335,14 @@
     root.addEventListener('input', (event) => {
       if (event.target.id === 'mpSearch') {
         state.query = event.target.value;
-        const pos = event.target.selectionStart;
-        renderMemberProfiles();
-        const el = $('#mpSearch');
-        if (el) {
-          el.focus();
-          el.setSelectionRange(pos, pos);
-        }
+        updateGridOnly();
       }
     });
 
     root.addEventListener('change', (event) => {
       if (event.target.id === 'mpGen') {
         state.generation = event.target.value;
-        renderMemberProfiles();
+        updateGridOnly();
       }
     });
 
