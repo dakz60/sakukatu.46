@@ -20,36 +20,36 @@
   ];
 
   const DEFAULT_PROFILES = {
-    '遠藤光莉': { color1: '7 パープル', color2: '7 パープル', call: 'ひかりん', from: '神奈川県' },
-    '大園玲': { color1: '11 バイオレット', color2: '11 バイオレット', call: 'ぞの', from: '鹿児島県' },
-    '大沼晶保': { color1: '4 黄', color2: '6 パステルブルー', call: 'あきぽ', from: '静岡県' },
-    '幸阪茉里乃': { color1: '2 櫻', color2: '12 パールグリーン', call: 'まりの', from: '三重県' },
-    '田村保乃': { color1: '6 パステルブルー', color2: '6 パステルブルー', call: 'ほのす', from: '大阪府' },
-    '藤吉夏鈴': { color1: '1 白', color2: '11 バイオレット', call: 'かりん', from: '大阪府' },
-    '松田里奈': { color1: '3 緑', color2: '4 黄', call: 'まつり', from: '宮崎県' },
-    '森田ひかる': { color1: '5 赤', color2: '15 青', call: 'るんちゃん', from: '福岡県' },
-    '守屋麗奈': { color1: '4 黄', color2: '8 ピンク', call: 'れなぁ', from: '東京都' },
-    '山﨑天': { color1: '1 白', color2: '3 緑', call: 'てんちゃん', from: '大阪府' },
-    '石森璃花': { color1: '8 ピンク', color2: '3 緑', call: 'りか', from: '群馬県' },
-    '遠藤理子': { color1: '2 櫻', color2: '11 バイオレット', call: 'えんりこ', from: '埼玉県' },
-    '小田倉麗奈': { color1: '13 パッションピンク', color2: '1 白', call: 'おだくら', from: '東京都' },
-    '小島凪紗': { color1: '6 パステルブルー', color2: '14 オレンジ', call: 'なぎ', from: '長野県' },
-    '谷口愛季': { color1: '7 パープル', color2: '5 赤', call: 'あいり', from: '山口県' },
-    '中嶋優月': { color1: '8 ピンク', color2: '8 ピンク', call: 'ゆーづ', from: '福岡県' },
-    '的野美青': { color1: '15 青', color2: '6 パステルブルー', call: 'みお', from: '福岡県' },
-    '向井純葉': { color1: '6 パステルブルー', color2: '9 エメラルドグリーン', call: 'いとは', from: '広島県' },
-    '村井優': { color1: '7 パープル', color2: '15 青', call: 'ゆう', from: '東京都' },
-    '村山美羽': { color1: '11 バイオレット', color2: '7 パープル', call: 'みう', from: '東京都' },
-    '山下瞳月': { color1: '5 赤', color2: '6 パステルブルー', call: 'しーちゃん', from: '京都府' },
-    '浅井恋乃未': { color1: '9 エメラルドグリーン', color2: '5 赤', call: '', from: '' },
-    '稲熊ひな': { color1: '14 オレンジ', color2: '9 エメラルドグリーン', call: '', from: '' },
-    '勝又春': { color1: '2 櫻', color2: '5 赤', call: '', from: '' },
-    '佐藤愛桜': { color1: '2 櫻', color2: '6 パステルブルー', call: '', from: '' },
-    '中川智尋': { color1: '11 バイオレット', color2: '4 黄', call: '', from: '' },
-    '松本和子': { color1: '1 白', color2: '9 エメラルドグリーン', call: '', from: '' },
-    '目黒陽色': { color1: '2 櫻', color2: '13 パッションピンク', call: '', from: '' },
-    '山川宇衣': { color1: '1 白', color2: '6 パステルブルー', call: '', from: '' },
-    '山田桃実': { color1: '6 パステルブルー', color2: '11 バイオレット', call: '', from: '' }
+    '遠藤光莉': { color1: '7 パープル', color2: '7 パープル', from: '神奈川県' },
+    '大園玲': { color1: '11 バイオレット', color2: '11 バイオレット', from: '鹿児島県' },
+    '大沼晶保': { color1: '4 黄', color2: '6 パステルブルー', from: '静岡県' },
+    '幸阪茉里乃': { color1: '2 櫻', color2: '12 パールグリーン', from: '三重県' },
+    '田村保乃': { color1: '6 パステルブルー', color2: '6 パステルブルー', from: '大阪府' },
+    '藤吉夏鈴': { color1: '1 白', color2: '11 バイオレット', from: '大阪府' },
+    '松田里奈': { color1: '3 緑', color2: '4 黄', from: '宮崎県' },
+    '森田ひかる': { color1: '5 赤', color2: '15 青', from: '福岡県' },
+    '守屋麗奈': { color1: '4 黄', color2: '8 ピンク', from: '東京都' },
+    '山﨑天': { color1: '1 白', color2: '3 緑', from: '大阪府' },
+    '石森璃花': { color1: '8 ピンク', color2: '3 緑', from: '群馬県' },
+    '遠藤理子': { color1: '2 櫻', color2: '11 バイオレット', from: '埼玉県' },
+    '小田倉麗奈': { color1: '13 パッションピンク', color2: '1 白', from: '東京都' },
+    '小島凪紗': { color1: '6 パステルブルー', color2: '14 オレンジ', from: '長野県' },
+    '谷口愛季': { color1: '7 パープル', color2: '5 赤', from: '山口県' },
+    '中嶋優月': { color1: '8 ピンク', color2: '8 ピンク', from: '福岡県' },
+    '的野美青': { color1: '15 青', color2: '6 パステルブルー', from: '福岡県' },
+    '向井純葉': { color1: '6 パステルブルー', color2: '9 エメラルドグリーン', from: '広島県' },
+    '村井優': { color1: '7 パープル', color2: '15 青', from: '東京都' },
+    '村山美羽': { color1: '11 バイオレット', color2: '7 パープル', from: '東京都' },
+    '山下瞳月': { color1: '5 赤', color2: '6 パステルブルー', from: '京都府' },
+    '浅井恋乃未': { color1: '9 エメラルドグリーン', color2: '5 赤', from: '' },
+    '稲熊ひな': { color1: '14 オレンジ', color2: '9 エメラルドグリーン', from: '' },
+    '勝又春': { color1: '2 櫻', color2: '5 赤', from: '' },
+    '佐藤愛桜': { color1: '2 櫻', color2: '6 パステルブルー', from: '' },
+    '中川智尋': { color1: '11 バイオレット', color2: '4 黄', from: '' },
+    '松本和子': { color1: '1 白', color2: '9 エメラルドグリーン', from: '' },
+    '目黒陽色': { color1: '2 櫻', color2: '13 パッションピンク', from: '' },
+    '山川宇衣': { color1: '1 白', color2: '6 パステルブルー', from: '' },
+    '山田桃実': { color1: '6 パステルブルー', color2: '11 バイオレット', from: '' }
   };
 
   const state = {
@@ -76,7 +76,6 @@
     return {
       color1: '未設定',
       color2: '未設定',
-      call: '',
       from: '',
       blood: '',
       height: '',
@@ -237,7 +236,6 @@
 
         <div class="mp-info-grid">
           <div class="mp-info-row"><span>生年月日</span><strong>${escapeHtml(formatBirthday(member.birthday))}</strong></div>
-          <div class="mp-info-row"><span>コール名</span><strong>${escapeHtml(p.call || '未登録')}</strong></div>
           <div class="mp-info-row"><span>出身地</span><strong>${escapeHtml(p.from || '未登録')}</strong></div>
           <div class="mp-info-row"><span>血液型</span><strong>${escapeHtml(p.blood || '未登録')}</strong></div>
           <div class="mp-info-row"><span>身長</span><strong>${escapeHtml(p.height || '未登録')}</strong></div>
@@ -251,9 +249,6 @@
             </label>
             <label class="field">ペンライト2色目
               <select name="color2" class="filter">${colorOptions(p.color2)}</select>
-            </label>
-            <label class="field">コール名
-              <input type="text" name="call" value="${escapeHtml(p.call)}" maxlength="40" placeholder="例：かりん">
             </label>
             <label class="field">出身地
               <input type="text" name="from" value="${escapeHtml(p.from)}" maxlength="40">
@@ -356,7 +351,6 @@
       db.memberProfiles[name] = {
         color1: String(fd.get('color1') || '未設定'),
         color2: String(fd.get('color2') || '未設定'),
-        call: String(fd.get('call') || '').trim(),
         from: String(fd.get('from') || '').trim(),
         blood: String(fd.get('blood') || '').trim(),
         height: String(fd.get('height') || '').trim(),
